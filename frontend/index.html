@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#02060d">
+<link rel="manifest" href="/manifest.json">
+<title>JARVIS</title>
+<style>
+:root{--c:#4de1ff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;color:#dffaff;font:12px ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none;touch-action:none}
+#cam{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#view{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,#071d32 0%,#02060d 74%)}canvas{display:block}
+.cr{position:fixed;width:24px;height:24px;border:2px solid var(--c);pointer-events:none;opacity:.88;filter:drop-shadow(0 0 8px var(--c))}
+.cr.tl{top:8px;left:8px;border-right:0;border-bottom:0}.cr.tr{top:8px;right:8px;border-left:0;border-bottom:0}
+.cr.bl{bottom:8px;left:8px;border-right:0;border-top:0}.cr.br{bottom:8px;right:8px;border-left:0;border-top:0}
+.hud{position:fixed;inset:0;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+#brand{font-size:11px;letter-spacing:7px;color:var(--c);opacity:.95}
+#time{font-size:36px;letter-spacing:3px;color:var(--c);text-shadow:0 0 18px var(--c);line-height:1.1}
+#date{font-size:10px;letter-spacing:3px;opacity:.78;margin-top:2px}
+.info{text-align:right;font-size:10px;letter-spacing:2px;line-height:1.9;color:var(--c)}
+.info span{display:block}
+.bottom{text-align:center;padding-bottom:8px}
+#heard{font-size:11px;letter-spacing:1.2px;color:#dffaff;opacity:.9;min-height:16px;margin-bottom:6px;text-shadow:0 0 8px var(--c);max-width:92vw;margin-inline:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#state{font-size:14px;letter-spacing:7px;color:var(--c);text-shadow:0 0 14px var(--c);min-height:18px}
+#theme{font-size:9px;letter-spacing:4px;opacity:.68;margin-top:5px}
+#tip{font-size:10px;letter-spacing:1.8px;opacity:.75;margin-top:10px;min-height:14px}
+#cursor{position:fixed;width:28px;height:28px;border:2px solid var(--c);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;box-shadow:0 0 16px var(--c);transition:width .1s,height .1s}
+#cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
+#cursor.pinch{width:18px;height:18px;background:rgba(77,225,255,.25)}
+#cursor.draw{border-style:dashed;box-shadow:0 0 22px var(--c)}
+</style>
+<script src="./config.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<video id="cam" autoplay muted playsinline></video>
+<div id="view"></div>
+<div class="cr tl"></div><div class="cr tr"></div><div class="cr bl"></div><div class="cr br"></div>
+<div class="hud">
+ <div class="top">
+  <div><div id="brand">JARVIS</div><div id="time">--:--</div><div id="date">--</div></div>
+  <div class="info"><span id="bat">BAT --</span><span id="net">NET --</span><span id="wx">WX --</span><span id="ai">CORE --</span></div>
+ </div>
+ <div class="bottom">
+  <div id="heard"></div>
+  <div id="state">INITIALIZING</div>
+  <div id="theme">JARVIS BLUE</div>
+  <div id="tip"></div>
+ </div>
+</div>
+<div id="cursor"></div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script type="module">
+import * as THREE from 'three';
+const API_BASE = window.JARVIS_API_BASE || 'https://YOUR-BACKEND-URL';
+const $=s=>document.querySelector(s);
+const TAU=Math.PI*2;
+const ADD=THREE.AdditiveBlending;
+const clamp=THREE.MathUtils.clamp;
+
+/* ================= THEMES ================= */
+const THEMES=[
+  {name:'JARVIS BLUE',main:0x19d3ff,light:0xe4fcff,dark:0x0077aa,css:'#4de1ff'},
+  {name:'MARK 85 GOLD',main:0xffb703,light:0xfff6d6,dark:0xc25e00,css:'#ffc94d'},
+  {name:'WAR MACHINE RED',main:0xff3b30,light:0xffe2df,dark:0x9a1008,css:'#ff6b60'},
+  {name:'FRIDAY GREEN',main:0x2bff88,light:0xe1fff0,dark:0x00863f,css:'#5dffa6'},
+  {name:'VIOLET',main:0xb15cff,light:0xf4e6ff,dark:0x5a1aa6,css:'#c58cff'}
+];
+const matMain=[],matLight=[],matDark=[];
+let themeIdx=0;
+const trailColor=new THREE.Color(0x19d3ff);
+function applyTheme(i){
+  themeIdx=((i%THEMES.length)+THEMES.length)%THEMES.length;
+  const t=THEMES[themeIdx];
+  matMain.forEach(m=>m.color.setHex(t.main));
+  matLight.forEach(m=>m.color.setHex(t.light));
+  matDark.forEach(m=>m.color.setHex(t.dark));
+  trailColor.setHex(t.main);
+  document.documentElement.style.setProperty('--c',t.css);
+  $('#theme').textContent=t.name;
+  fireWave();
+}
+
+/* ================= 4K SMOOTH CORE ================= */
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
+camera.position.z=8.4;
+const TAN=Math.tan(23*Math.PI/180);
+const HALF_H=TAN*8.4;
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,3));
+renderer.setSize(innerWidth,innerHeight);
+renderer.setClearColor(0x000000,0);
+$('#view').appendChild(renderer.domElement);
+
+function makeCircleTex(soft){
+  const c=document.createElement('canvas');c.width=192;c.height=192;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(96,96,0,96,96,96);
+  if(soft){
+    gr.addColorStop(0,'rgba(255,255,255,1)');
+    gr.addColorStop(0.22,'rgba(255,255,255,0.72)');
+    gr.addColorStop(0.55,'rgba(255,255,255,0.2)');
+    gr.addColorStop(1,'rgba(255,255,255,0)');
+  }else{
+    gr.addColorStop(0,'rgba(255,255,255,1)');
+    gr.addColorStop(0.6,'rgba(255,255,255,0.88)');
+    gr.addColorStop(1,'rgba(255,255,255,0)');
+  }
+  g.fillStyle=gr;g.fillRect(0,0,192,192);
+  const tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=8;
+  return tex;
+}
+const dotTex=makeCircleTex(false);
+const glowTex=makeCircleTex(true);
+
+const core=new THREE.Group();
+scene.add(core);
+function bm(color,opacity,list,extra){
+  const m=new THREE.MeshBasicMaterial(Object.assign({color,transparent:true,opacity,blending:ADD,depthWrite:false},extra||{}));
+  list.push(m);return m;
+}
+
+const centre=new THREE.Mesh(new THREE.SphereGeometry(.34,96,96),bm(0xe4fcff,.98,matLight));
+const innerGlow=new THREE.Mesh(new THREE.SphereGeometry(.54,96,96),bm(0x19d3ff,.36,matMain));
+const outerHalo=new THREE.Mesh(new THREE.SphereGeometry(.86,96,96),bm(0x19d3ff,.14,matMain));
+const coreSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x19d3ff,transparent:true,opacity:.72,blending:ADD,depthWrite:false}));
+coreSprite.scale.set(3.8,3.8,1);matMain.push(coreSprite.material);
+
+const wireA=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,3),bm(0x19d3ff,.42,matMain,{wireframe:true}));
+const wireB=new THREE.Mesh(new THREE.DodecahedronGeometry(1.32,2),bm(0xe4fcff,.24,matLight,{wireframe:true}));
+const wireC=new THREE.Mesh(new THREE.OctahedronGeometry(.56,2),bm(0xe4fcff,.65,matLight,{wireframe:true}));
+core.add(centre,innerGlow,outerHalo,coreSprite,wireA,wireB,wireC);
+
+const gyro=[];
+[[1.15,0,0,.9,.014],[1.5,Math.PI/2,0,-1.2,.012],[1.85,Math.PI/3,Math.PI/4,1.5,.014],[2.2,-Math.PI/4,Math.PI/3,-.8,.011]].forEach(([r,rx,ry,sp,tube],i)=>{
+  const m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,32,220),bm(0x19d3ff,.9,i%2?matLight:matMain));
+  m.rotation.set(rx,ry,0);core.add(m);gyro.push({m,sp});
+});
+
+const flat=[];
+function addFlat(a,b,list,op,start,len,seg,speed){
+  const m=new THREE.Mesh(new THREE.RingGeometry(a,b,seg,3,start,len),bm(0x19d3ff,op,list,{side:THREE.DoubleSide}));
+  core.add(m);flat.push({m,speed});
+}
+addFlat(1.0,1.028,matLight,.92,0,TAU,240,.010);
+addFlat(1.62,1.73,matMain,.82,0,TAU*.3,140,-.016);
+addFlat(1.62,1.73,matMain,.82,TAU*.5,TAU*.3,140,-.016);
+addFlat(2.45,2.478,matMain,.75,0,TAU,260,.005);
+addFlat(2.6,2.71,matDark,.88,.3,TAU*.45,160,-.011);
+addFlat(3.16,3.18,matLight,.45,0,TAU,260,-.004);
+
+const tp=[];
+for(let i=0;i<144;i++){const a=i/144*TAU,r1=2.84,r2=i%12===0?3.12:(i%6===0?3.02:2.94);tp.push(Math.cos(a)*r1,Math.sin(a)*r1,0,Math.cos(a)*r2,Math.sin(a)*r2,0);}
+const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));
+const tm=new THREE.LineBasicMaterial({color:0x19d3ff,transparent:true,opacity:.68,blending:ADD});matMain.push(tm);
+const ticks=new THREE.LineSegments(tg,tm);core.add(ticks);
+
+const sp=[];
+for(let i=0;i<24;i++){const a=i/24*TAU;sp.push(Math.cos(a)*1.08,Math.sin(a)*1.08,0,Math.cos(a)*1.56,Math.sin(a)*1.56,0);}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+const sm=new THREE.LineBasicMaterial({color:0xe4fcff,transparent:true,opacity:.48,blending:ADD});matLight.push(sm);
+const spokes=new THREE.LineSegments(sg,sm);core.add(spokes);
+
+const count=380;
+const pGeo=new THREE.BufferGeometry();
+const origin=new Float32Array(count*3),nowPos=new Float32Array(count*3),rayDir=new Float32Array(count*3);
+for(let i=0;i<count;i++){
+  const th=Math.random()*TAU,ph=Math.acos(2*Math.random()-1),rad=1.0+Math.random()*1.75;
+  const x=rad*Math.sin(ph)*Math.cos(th),y=rad*Math.sin(ph)*Math.sin(th),z=rad*Math.cos(ph);
+  origin[i*3]=nowPos[i*3]=x;origin[i*3+1]=nowPos[i*3+1]=y;origin[i*3+2]=nowPos[i*3+2]=z;
+  const mg=Math.hypot(x,y,z)||1;rayDir[i*3]=x/mg;rayDir[i*3+1]=y/mg;rayDir[i*3+2]=z/mg;
+}
+pGeo.setAttribute('position',new THREE.BufferAttribute(nowPos,3));
+const pm=new THREE.PointsMaterial({color:0xe4fcff,size:.085,map:dotTex,transparent:true,opacity:.92,blending:ADD,depthWrite:false});matLight.push(pm);
+const sparks=new THREE.Points(pGeo,pm);core.add(sparks);
+
+const waves=[];
+for(let i=0;i<3;i++){
+  const m=new THREE.Mesh(new THREE.RingGeometry(.94,1,200),bm(0x19d3ff,0,matMain,{side:THREE.DoubleSide}));
+  m.visible=false;scene.add(m);waves.push({m,life:0});
+}
+function fireWave(){
+  const w=waves.find(x=>x.life<=0)||waves[0];
+  w.life=1;w.m.visible=true;
+}
+
+const TN=110;
+const trailPos=new Float32Array(TN*3),trailCol=new Float32Array(TN*3),trailAge=new Float32Array(TN).fill(1e9);
+const trailGeo=new THREE.BufferGeometry();
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3));
+const trail=new THREE.Points(trailGeo,new THREE.PointsMaterial({size:.24,map:glowTex,vertexColors:true,transparent:true,blending:ADD,depthTest:false,depthWrite:false}));
+trail.frustumCulled=false;scene.add(trail);
+function trailAdd(x,y){
+  trailPos.copyWithin(3,0,(TN-1)*3);trailAge.copyWithin(1,0,TN-1);
+  trailPos[0]=x;trailPos[1]=y;trailPos[2]=1;trailAge[0]=0;
+}
+
+/* ================= STATE ================= */
+let tx=0,ty=0,zoomTarget=1,explodeTarget=0,explodeCur=0;
+let rotXT=0,rotYT=0,rotZT=0,rollBoost=0;
+let speaking=false,thinking=false,micState='starting';
+let ignoreUntil=0,uiMsg='',uiMsgUntil=0;
+let baseScale=1,handVisible=false,drawing=false,pulse=0,lastT=performance.now();
+let batLevel=null,batCharging=false;
+let cx=0,cy=0,lastDX=null,lastDY=null;
+
+function computeBase(){baseScale=Math.min(1,innerWidth/innerHeight*1.15);}
+computeBase();core.scale.setScalar(baseScale);
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now(),dt=Math.min(now-lastT,100);lastT=now;
+  pulse+=speaking?.24:.028;
+  const beat=speaking?1+Math.sin(pulse)*.18:1+Math.sin(pulse)*.04;
+  centre.scale.setScalar(beat);
+  innerGlow.scale.setScalar(beat*(speaking?1.28:1.05));
+  innerGlow.material.opacity=speaking?.48:.34;
+  outerHalo.scale.setScalar(beat*(speaking?1.35:1.1));
+  coreSprite.scale.setScalar(3.8*beat);
+
+  const boost=speaking?2.2:(thinking?3.4:1);
+  rollBoost*=.92;
+  wireA.rotation.y-=.012*boost;wireA.rotation.x+=.008*boost;
+  wireB.rotation.y+=.006*boost;wireB.rotation.z-=.004*boost;
+  wireC.rotation.x+=.02*boost;wireC.rotation.y+=.015*boost;
+  sparks.rotation.y+=.003*boost;ticks.rotation.z-=.003*boost;spokes.rotation.z+=.006*boost;
+  gyro.forEach((g,i)=>{
+    g.m.rotation.x+=g.sp*.008*boost;g.m.rotation.y+=g.sp*.006*boost;
+    g.m.scale.setScalar(1+explodeCur*(.2+i*.08));
+  });
+  flat.forEach((r,i)=>{r.m.rotation.z+=r.speed*boost;r.m.scale.setScalar(1+explodeCur*(.15+i*.05));});
+
+  core.position.x+=(tx-core.position.x)*.22;
+  core.position.y+=(ty-core.position.y)*.22;
+  const idle=handVisible?0:Math.sin(pulse*.05)*.12;
+  core.rotation.x+=((rotXT+idle)-core.rotation.x)*.16;
+  core.rotation.y+=((rotYT+idle)-core.rotation.y)*.16;
+  core.rotation.z+=((rotZT+rollBoost)-core.rotation.z)*.16;
+  core.scale.setScalar(core.scale.x+(zoomTarget*baseScale-core.scale.x)*.18);
+
+  explodeCur+=(explodeTarget-explodeCur)*.16;
+  const arr=pGeo.attributes.position.array;
+  for(let i=0;i<count;i++){
+    const blast=explodeCur*(2.6+(i%7)*.32);
+    arr[i*3]=origin[i*3]+rayDir[i*3]*blast;
+    arr[i*3+1]=origin[i*3+1]+rayDir[i*3+1]*blast;
+    arr[i*3+2]=origin[i*3+2]+rayDir[i*3+2]*blast;
+  }
+  pGeo.attributes.position.needsUpdate=true;
+
+  waves.forEach(w=>{
+    if(w.life<=0)return;
+    w.life-=dt/750;
+    if(w.life<=0){w.m.visible=false;w.m.material.opacity=0;return;}
+    const k=(1-w.life)*5.5+.6;
+    w.m.scale.setScalar(k*baseScale*core.scale.x/baseScale);
+    w.m.position.copy(core.position);
+    w.m.material.opacity=w.life*.72;
+  });
+
+  let any=false;
+  for(let i=0;i<TN;i++){
+    trailAge[i]+=dt;
+    const f=Math.max(0,1-trailAge[i]/2400);
+    if(f>0)any=true;
+    trailCol[i*3]=trailColor.r*f;trailCol[i*3+1]=trailColor.g*f;trailCol[i*3+2]=trailColor.b*f;
+  }
+  trail.visible=any;
+  if(any){trailGeo.attributes.position.needsUpdate=true;trailGeo.attributes.color.needsUpdate=true;}
+
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,3));
+  renderer.setSize(innerWidth,innerHeight);computeBase();
+});
+
+/* ================= HUD ================= */
+function tickClock(){
+  const d=new Date();
+  $('#time').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('#date').textContent=d.toLocaleDateString([],{weekday:'short',day:'2-digit',month:'short'}).toUpperCase();
+}
+tickClock();setInterval(tickClock,10000);
+
+if(navigator.getBattery){
+  navigator.getBattery().then(b=>{
+    const u=()=>{batLevel=Math.round(b.level*100);batCharging=b.charging;$('#bat').textContent='BAT '+batLevel+'%'+(b.charging?' +':'');};
+    u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);
+  }).catch(()=>{});
+}
+function netUpdate(){$('#net').textContent=navigator.onLine?'NET ONLINE':'NET OFFLINE';}
+netUpdate();addEventListener('online',netUpdate);addEventListener('offline',netUpdate);
+
+function wxText(c){
+  if(c===0)return'CLEAR';if(c<=3)return'CLOUDY';if(c===45||c===48)return'FOG';
+  if(c>=51&&c<=67)return'RAIN';if(c>=71&&c<=77)return'SNOW';if(c>=80&&c<=82)return'SHOWERS';if(c>=95)return'STORM';return'--';
+}
+let wxSummary='';
+function loadWeather(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.coords.latitude+'&longitude='+p.coords.longitude+'&current=temperature_2m,weather_code')
+      .then(r=>r.json()).then(d=>{
+        const t=Math.round(d.current.temperature_2m),w=wxText(d.current.weather_code);
+        $('#wx').textContent='WX '+t+'°C '+w;
+        wxSummary='It is '+t+' degrees and '+w.toLowerCase()+' outside.';
+      }).catch(()=>{});
+  },()=>{},{timeout:8000,maximumAge:600000});
+}
+loadWeather();setInterval(loadWeather,900000);
+
+fetch(API_BASE + '/api/status').then(r=>r.json()).then(d=>$('#ai').textContent=d.ok?'CORE ONLINE':'NO API KEY').catch(()=>$('#ai').textContent='CORE OFFLINE');
+
+const TIPS=[
+  'SAY: OPEN YOUTUBE AND OPEN PIXIES',
+  'SAY: OPEN SPOTIFY AND PLAY BELIEVER',
+  'SAY: OPEN ANY APP ON YOUR PHONE',
+  '1 FINGER: AIR DRAW | PINCH: SHATTER',
+  'OPEN PALM: ZOOM | SWIPE: THEME',
+  'FIST: PULSE WAVE | WRIST: ROLL CORE'
+];
+let tipI=0;
+function nextTip(){$('#tip').textContent=TIPS[tipI++%TIPS.length];}
+nextTip();setInterval(nextTip,5500);
+
+function refreshState(){
+  let t;
+  if(performance.now()<uiMsgUntil)t=uiMsg;
+  else if(speaking)t='SPEAKING';
+  else if(thinking)t='THINKING';
+  else if(micState==='denied')t='ALLOW MICROPHONE';
+  else if(drawing)t='AIR DRAW';
+  else t='LISTENING';
+  if($('#state').textContent!==t)$('#state').textContent=t;
+}
+setInterval(refreshState,150);
+function flash(msg,ms){uiMsg=msg;uiMsgUntil=performance.now()+(ms||2500);}
+
+let heardTimer=null;
+function showHeard(txt){
+  const el=$('#heard');
+  el.textContent='“'+txt+'”';
+  clearTimeout(heardTimer);
+  heardTimer=setTimeout(()=>{if(!speaking)$('#heard').textContent='';},5000);
+}
+
+/* ================= CLEAR VOICE OUTPUT ================= */
+let voiceChoice=null,pendingGreeting=false;
+function pickVoice(){
+  const list=speechSynthesis.getVoices()||[];
+  const preferred=list.find(v=>/en[-_]GB/i.test(v.lang)&&/natural|neural|daniel|arthur|oliver|male/i.test(v.name))
+    ||list.find(v=>/en[-_]GB/i.test(v.lang))
+    ||list.find(v=>/en[-_]IN/i.test(v.lang))
+    ||list.find(v=>/^en/i.test(v.lang))
+    ||null;
+  voiceChoice=preferred;
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+
+function speak(text,isGreeting){
+  if(!('speechSynthesis' in window))return;
+  const clean=String(text||'').replace(/[*_#`]/g,'').trim();
+  if(!clean)return;
+  speechSynthesis.cancel();
+  const parts=clean.match(/[^.!?]+[.!?]*/g)||[clean];
+  parts.forEach((part,i)=>{
+    const u=new SpeechSynthesisUtterance(part.trim());
+    if(voiceChoice){u.voice=voiceChoice;u.lang=voiceChoice.lang;}
+    else u.lang='en-GB';
+    u.pitch=1.0;
+    u.rate=0.98;
+    u.volume=1.0;
+    if(i===0){
+      u.onstart=()=>{speaking=true;pendingGreeting=false;fireWave();};
+    }
+    if(i===parts.length-1){
+      u.onend=()=>{speaking=false;ignoreUntil=performance.now()+450;startVoiceLoop();};
+      u.onerror=()=>{
+        speaking=false;ignoreUntil=performance.now()+250;
+        if(isGreeting)pendingGreeting=true;
+        startVoiceLoop();
+      };
+    }
+    speechSynthesis.speak(u);
+  });
+}
+
+/* ================= RELIABLE ANDROID LAUNCH & MEDIA ACTIONS ================= */
+function launchIntentNow(intentStr,fallbackUrl){
+  if(!intentStr&&!fallbackUrl)return false;
+  try{
+    const a=document.createElement('a');
+    a.href=intentStr||fallbackUrl;
+    a.rel='noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  }catch(_){
+    try{window.location.href=intentStr||fallbackUrl;return true;}catch(__){return false;}
+  }
+}
+
+async function runDeviceAction(payload,sayText){
+  if(sayText)speak(sayText);
+  flash((sayText||'WORKING').toUpperCase().replace(/[.!]/g,''),3000);
+
+  if(payload.intent){
+    launchIntentNow(payload.intent,payload.web);
+  }
+
+  try{
+    const r=await fetch(API_BASE + '/api/action',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const d=await r.json();
+    if(d.ok)return;
+    if(d.intent){launchIntentNow(d.intent,d.web||payload.web);return;}
+    if(d.web){window.open(d.web,'_blank');return;}
+    if(d.found===false)speak("I couldn't find "+payload.arg+" on your phone.");
+  }catch(_){
+    if(payload.web)window.open(payload.web,'_blank');
+  }
+}
+
+function handleCommand(raw){
+  let s=raw.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/^(hey |ok |okay |yo )?jarvis\s*/,'');
+  let m;
+
+  if(/^(stop|quiet|silence|shut up|enough|cancel)$/.test(s)){
+    speechSynthesis.cancel();speaking=false;return true;
+  }
+
+  // Open Spotify and play specific music / song
+  if(m=s.match(/^(?:open\s+spotify(?:\s+and)?\s+)?play\s+(.+?)(?:\s+on\s+spotify)?$/)){
+    const song=m[1].replace(/\bsong\b|\bmusic\b/gi,'').trim()||m[1];
+    const webUrl='https://open.spotify.com/search/'+encodeURIComponent(song);
+    const intentStr='intent://open.spotify.com/search/'+encodeURIComponent(song)+'#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url='+encodeURIComponent(webUrl)+';end';
+    runDeviceAction({type:'spotify_play',arg:song,intent:intentStr,web:webUrl},'Playing '+song+' on Spotify.');
+    return true;
+  }
+  if(m=s.match(/^open\s+spotify\s+(?:and\s+)?(?:search|find)\s+(.+)$/)){
+    const song=m[1].trim();
+    const webUrl='https://open.spotify.com/search/'+encodeURIComponent(song);
+    const intentStr='intent://open.spotify.com/search/'+encodeURIComponent(song)+'#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url='+encodeURIComponent(webUrl)+';end';
+    runDeviceAction({type:'spotify_play',arg:song,intent:intentStr,web:webUrl},'Searching '+song+' on Spotify.');
+    return true;
+  }
+
+  // Open YouTube and open a specific channel / video / search
+  if(m=s.match(/^(?:open\s+you\s*tube|open\s+youtube|open\s+yt)\s+(?:and\s+)?(?:open(?:\s+the)?(?:\s+channel)?|channel|search(?:\s+for)?|play)\s+(.+)$/)){
+    const target=m[1].replace(/\bchannel\b$/i,'').trim();
+    const webUrl='https://m.youtube.com/results?search_query='+encodeURIComponent(target);
+    const intentStr='intent://m.youtube.com/results?search_query='+encodeURIComponent(target)+'#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url='+encodeURIComponent(webUrl)+';end';
+    runDeviceAction({type:'youtube_search',arg:target,intent:intentStr,web:webUrl},'Opening '+target+' on YouTube.');
+    return true;
+  }
+  if(m=s.match(/^(?:play|search\s+youtube\s+for|youtube\s+search\s+for|youtube\s+search)\s+(.+?)(?:\s+on\s+youtube)?$/)){
+    const target=m[1].trim();
+    const webUrl='https://m.youtube.com/results?search_query='+encodeURIComponent(target);
+    const intentStr='intent://m.youtube.com/results?search_query='+encodeURIComponent(target)+'#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url='+encodeURIComponent(webUrl)+';end';
+    runDeviceAction({type:'youtube_search',arg:target,intent:intentStr,web:webUrl},'Opening '+target+' on YouTube.');
+    return true;
+  }
+
+  // Time / Date / Battery / Weather
+  if(/\b(what('?s| is) the time|what time|time now|current time|tell me the time)\b/.test(s)){
+    speak('It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.');return true;
+  }
+  if(/\b(what('?s| is) the date|today'?s date|what day|which day|date today)\b/.test(s)){
+    speak('Today is '+new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})+'.');return true;
+  }
+  if(/\b(battery level|how much battery|battery percentage|what('?s| is) my battery)\b/.test(s)||s==='battery'){
+    speak(batLevel===null?'I cannot read the battery on this browser.':('Battery is at '+batLevel+' percent'+(batCharging?' and charging.':'.')));return true;
+  }
+  if(/\b(weather|temperature)\b/.test(s)&&!/\b(open|launch)\b/.test(s)){
+    speak(wxSummary||'I do not have the weather yet. Allow location access and try again.');return true;
+  }
+
+  // Theme controls
+  const tm=s.match(/\b(cyan|blue|gold|golden|yellow|red|green|purple|violet)\b/);
+  if(tm&&/\b(mode|theme|colou?r)\b/.test(s)){
+    const map={cyan:0,blue:0,gold:1,golden:1,yellow:1,red:2,green:3,purple:4,violet:4};
+    applyTheme(map[tm[1]]);speak(THEMES[themeIdx].name.toLowerCase()+' engaged.');return true;
+  }
+  if(/\b(change|next|switch)\b.*\b(theme|colou?r|mode)\b/.test(s)){
+    applyTheme(themeIdx+1);speak('Theme changed.');return true;
+  }
+
+  // Search / Navigate / Call / Open any app
+  if(m=s.match(/^(?:search for|search|google|look up)\s+(.+?)(?:\s+on google)?$/)){
+    const q=m[1].trim();
+    const webUrl='https://www.google.com/search?q='+encodeURIComponent(q);
+    runDeviceAction({type:'google_search',arg:q,web:webUrl},'Searching for '+q+'.');
+    return true;
+  }
+  if(m=s.match(/^(?:navigate to|directions to|take me to|route to|navigate)\s+(.+)$/)){
+    const dest=m[1].trim();
+    const webUrl='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest);
+    const intentStr='google.navigation:q='+encodeURIComponent(dest);
+    runDeviceAction({type:'navigate',arg:dest,intent:intentStr,web:webUrl},'Navigating to '+dest+'.');
+    return true;
+  }
+  if(m=s.match(/^(?:call|dial)\s+([\d\s+]{5,})$/)){
+    const num=m[1].replace(/\s+/g,'');
+    runDeviceAction({type:'call',arg:num,intent:'tel:'+num,web:'tel:'+num},'Dialling.');
+    return true;
+  }
+  if(m=s.match(/^(?:open|launch|start|run|go to|switch to)\s+(?:the\s+)?(.+?)(?:\s+app)?$/)){
+    const appName=m[1].trim();
+    runDeviceAction({type:'open',arg:appName},'Opening '+appName+'.');
+    return true;
+  }
+
+  if(s.includes('explode')||s.includes('scatter')||s.includes('shatter')){
+    explodeTarget=1;speak('Core dispersed.');return true;
+  }
+  if(s.includes('assemble')||s.includes('reform')||s.includes('reset')){
+    explodeTarget=0;zoomTarget=1;speak('Core reformed.');return true;
+  }
+  return false;
+}
+
+const history=[];
+async function ask(message){
+  message=(message||'').trim();
+  if(!message)return;
+  showHeard(message);
+  fireWave();
+  if(handleCommand(message))return;
+  thinking=true;
+  history.push({role:'user',content:message});
+  while(history.length>6)history.shift();
+  try{
+    const response=await fetch(API_BASE + '/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages:history})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Request failed');
+    const answer=data.answer||'Done.';
+    history.push({role:'assistant',content:answer});
+    while(history.length>6)history.shift();
+    thinking=false;
+    speak(answer);
+  }catch(_){
+    thinking=false;
+    speak("I couldn't reach the AI core. Check your connection and Groq API key.");
+  }
+}
+
+/* ================= VOICE RECOGNITION (FAST & RESILIENT) ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,recActive=false,restartTimer=null,lastSpoken='',lastSpokenAt=0;
+
+function scheduleRestart(delay){
+  clearTimeout(restartTimer);
+  restartTimer=setTimeout(startVoiceLoop,delay);
+}
+
+function acceptTranscript(t){
+  const clean=t.trim();
+  if(clean.length<2)return;
+  const isStop=/^(jarvis[ ,]*)?(stop|quiet|silence|enough|cancel)$/i.test(clean);
+  if((speaking||performance.now()<ignoreUntil)&&!isStop)return;
+  const now=performance.now();
+  if(clean.toLowerCase()===lastSpoken&&now-lastSpokenAt<1800)return;
+  lastSpoken=clean.toLowerCase();
+  lastSpokenAt=now;
+  ask(clean);
+}
+
+function startVoiceLoop(){
+  if(!SR){micState='unsupported';return;}
+  if(recActive||micState==='denied')return;
+  clearTimeout(restartTimer);
+  try{
+    const rec=new SR();
+    rec.lang='en-IN';
+    rec.continuous=false;
+    rec.interimResults=true;
+    rec.maxAlternatives=1;
+    let committed=false;
+
+    rec.onstart=()=>{
+      recActive=true;
+      micState='on';
+    };
+
+    rec.onresult=e=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res=e.results[i];
+        const txt=(res[0]&&res[0].transcript||'').trim();
+        if(!txt)continue;
+        if(res.isFinal){
+          committed=true;
+          acceptTranscript(txt);
+        }else{
+          interim+=txt+' ';
+        }
+      }
+      if(interim.trim()&&!speaking&&performance.now()>=ignoreUntil){
+        $('#heard').textContent='… '+interim.trim();
+      }
+    };
+
+    rec.onerror=e=>{
+      recActive=false;
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        micState='denied';
+        return;
+      }
+      scheduleRestart(e.error==='no-speech'?70:280);
+    };
+
+    rec.onend=()=>{
+      recActive=false;
+      if(micState!=='denied'){
+        scheduleRestart(committed?100:70);
+      }
+    };
+
+    recognition=rec;
+    rec.start();
+  }catch(_){
+    recActive=false;
+    scheduleRestart(250);
+  }
+}
+
+setInterval(()=>{
+  if(!recActive&&micState!=='denied'&&!speaking){
+    startVoiceLoop();
+  }
+},1200);
+
+/* ================= ENHANCED HAND GESTURE SUITE ================= */
+let camActive=false,cameraRunner=null,cameraStream=null,frameN=0;
+const TAN_T=TAN*7.4;
+
+function setHandTarget(mx,my){
+  const halfW=HALF_H*innerWidth/innerHeight;
+  tx=(.5-mx)*2*halfW*.82;
+  ty=(.5-my)*2*HALF_H*.82;
+}
+function d2(lm,a,b){return Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);}
+
+async function startHandLoop(){
+  if(camActive)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  if(typeof Hands==='undefined'||typeof Camera==='undefined')return;
+  try{
+    const video=$('#cam'),cursor=$('#cursor');
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});
+    video.srcObject=cameraStream;
+    await video.play();
+    camActive=true;
+
+    const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+    hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+
+    let previousPinch=false,lastTap=0,swipeX=null,swipeT=0,themeCool=0,fistCool=0,peaceCool=0;
+
+    hands.onResults(results=>{
+      const lm=results.multiHandLandmarks&&results.multiHandLandmarks[0];
+      if(!lm){
+        cursor.style.display='none';
+        handVisible=false;drawing=false;previousPinch=false;lastDX=null;swipeX=null;
+        rotXT=0;rotYT=0;rotZT=0;
+        return;
+      }
+      handVisible=true;
+      cx=(1-lm[8].x)*innerWidth;cy=lm[8].y*innerHeight;
+      cursor.style.display='block';
+      cursor.style.left=cx+'px';cursor.style.top=cy+'px';
+
+      const palm=d2(lm,9,0)||.1;
+      const spread=[4,8,12,16,20].reduce((s,i)=>s+d2(lm,i,0),0)/(5*palm);
+      const pinch=d2(lm,4,8)/palm<.36;
+      const indexUp=d2(lm,8,0)>d2(lm,6,0)*1.12;
+      const middleUp=d2(lm,12,0)>d2(lm,10,0)*1.12;
+      const ringCurled=d2(lm,16,0)<d2(lm,14,0)*1.05;
+      const pinkyCurled=d2(lm,20,0)<d2(lm,18,0)*1.05;
+      const draw=indexUp&&!middleUp&&ringCurled&&pinkyCurled&&!pinch;
+      const peace=indexUp&&middleUp&&ringCurled&&pinkyCurled&&!pinch;
+      const fist=spread<1.12&&!pinch;
+
+      cursor.classList.toggle('pinch',pinch);
+      cursor.classList.toggle('draw',draw);
+      drawing=draw;
+
+      if(draw){
+        const wx=(cx/innerWidth*2-1)*TAN_T*innerWidth/innerHeight;
+        const wy=(1-cy/innerHeight*2)*TAN_T;
+        if(lastDX!==null){trailAdd((lastDX+wx)/2,(lastDY+wy)/2);}
+        trailAdd(wx,wy);
+        lastDX=wx;lastDY=wy;
+        previousPinch=false;swipeX=null;
+        return;
+      }
+      lastDX=null;
+
+      // Move, tilt, and roll the core smoothly with hand position & wrist angle
+      setHandTarget(lm[9].x,lm[9].y);
+      rotYT=(.5-lm[9].x)*1.7;
+      rotXT=(lm[9].y-.5)*1.3;
+      rotZT=Math.atan2(lm[9].x-lm[0].x,lm[0].y-lm[9].y);
+
+      const now=performance.now();
+
+      // Peace sign (2 fingers): trigger a 360 spin boost
+      if(peace&&now>peaceCool){
+        peaceCool=now+900;
+        rollBoost+=Math.PI*2;
+        fireWave();
+        flash('CORE SPIN',1200);
+      }
+
+      // Closed fist: pulse energy shockwave
+      if(fist&&now>fistCool){
+        fistCool=now+850;
+        fireWave();
+        flash('PULSE WAVE',1200);
+      }
+
+      // Open palm horizontal swipe: switch theme
+      if(spread>2.0){
+        if(swipeX===null||now-swipeT>350){swipeX=lm[9].x;swipeT=now;}
+        else if(Math.abs(lm[9].x-swipeX)>.28&&now>themeCool){
+          applyTheme(themeIdx+(lm[9].x<swipeX?1:-1));
+          themeCool=now+1100;swipeX=null;
+        }
+      }else swipeX=null;
+
+      // Pinch toggle shatter/reform, or open palm spread zoom
+      if(pinch){
+        if(!previousPinch&&Date.now()-lastTap>650){
+          lastTap=Date.now();
+          explodeTarget=explodeTarget>.5?0:1;
+          fireWave();
+        }
+      }else if(spread>2.15){
+        explodeTarget=1;zoomTarget=1.48;
+      }else{
+        explodeTarget=0;
+        zoomTarget=clamp((spread-1.15)*1.65+.68,.55,1.88);
+      }
+      previousPinch=pinch;
+    });
+
+    cameraRunner=new Camera(video,{
+      onFrame:async()=>{if(camActive&&((frameN++)&1)===0)await hands.send({image:video});},
+      width:320,height:240
+    });
+    cameraRunner.start();
+  }catch(error){
+    camActive=false;
+    console.warn('Camera/hand tracking error:',error);
+  }
+}
+
+/* ================= AUTO-ACTIVATE ON LOAD ================= */
+startVoiceLoop();
+startHandLoop();
+setTimeout(()=>speak('Systems online. Good to see you, Kushal.',true),350);
+
+addEventListener('pointerdown',()=>{
+  if(pendingGreeting){
+    pendingGreeting=false;
+    speak('Systems online. Good to see you, Kushal.');
+  }
+  if(!recActive)startVoiceLoop();
+  if(!camActive)startHandLoop();
+},{passive:true});
+</script>
+</body>
+</html>
