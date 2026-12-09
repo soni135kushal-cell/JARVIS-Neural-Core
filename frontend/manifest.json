@@ -1,0 +1,10 @@
+{
+  "name": "JARVIS",
+  "short_name": "JARVIS",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#02060d",
+  "theme_color": "#02060d",
+  "icons": []
+}
