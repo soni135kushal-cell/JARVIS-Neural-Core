@@ -17,7 +17,7 @@ URL = "http://127.0.0.1:5000"
 
 # Keep the key variable in this file, as requested.
 # Do NOT commit a real API key to a public GitHub repository.
-API_KEY = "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"
+API_KEY = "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"
 client = Groq(api_key=API_KEY) if API_KEY and API_KEY != "PASTE_NEW_GROQ_API_KEY_HERE" else None
 
 MODELS = ["llama-3.1-8b-instant", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]
