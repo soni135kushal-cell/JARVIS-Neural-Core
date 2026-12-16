@@ -536,7 +536,36 @@ function handleCommand(raw){
   return false;
 }
 
-const history=[];
+// ==========================================
+// JARVIS PERMANENT USER IDENTITY
+// ==========================================
+
+function getJarvisUserId() {
+
+    const storageKey = "jarvis_user_id";
+
+    let id = localStorage.getItem(storageKey);
+
+    if (!id) {
+
+        id = (
+            window.crypto &&
+            typeof window.crypto.randomUUID === "function"
+        )
+            ? window.crypto.randomUUID()
+            : "jarvis-" + Date.now() + "-" +
+              Math.random().toString(36).slice(2);
+
+        localStorage.setItem(storageKey, id);
+    }
+
+    return id;
+}
+
+const JARVIS_USER_ID = getJarvisUserId();
+
+const history = [];
+
 async function ask(message){
   message=(message||'').trim();
   if(!message)return;
@@ -550,7 +579,10 @@ async function ask(message){
     const response=await fetch(API_BASE + '/api/chat',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({messages:history})
+      body:JSON.stringify({
+    user_id: JARVIS_USER_ID,
+    messages: history
+})
     });
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Request failed');
