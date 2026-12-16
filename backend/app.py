@@ -1,4 +1,5 @@
 import difflib
+import json
 import os
 import re
 import sqlite3
@@ -44,6 +45,7 @@ def memory_db():
     return conn
 
 
+
 def initialize_memory():
 
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -68,10 +70,20 @@ def initialize_memory():
             ON conversations(user_id, id)
         """)
 
+        # Personal Profile Database
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                user_id TEXT PRIMARY KEY,
+                profile_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         conn.commit()
 
     finally:
         conn.close()
+
 
 
 def save_memory(user_id, role, content):
@@ -116,6 +128,207 @@ def retrieve_memory(user_id, limit=16):
 
     finally:
         conn.close()
+
+
+# ==========================================
+# JARVIS PERSONAL INTELLIGENCE ENGINE
+# ==========================================
+
+import json
+
+
+def get_personal_profile(user_id):
+
+    conn = memory_db()
+
+    try:
+        row = conn.execute("""
+            SELECT profile_json
+            FROM user_profiles
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+        if not row:
+            return {}
+
+        try:
+            return json.loads(row["profile_json"])
+        except (ValueError, TypeError):
+            return {}
+
+    finally:
+        conn.close()
+
+
+def save_personal_profile(user_id, profile):
+
+    conn = memory_db()
+
+    try:
+        conn.execute("""
+            INSERT INTO user_profiles
+            (user_id, profile_json, updated_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+
+            ON CONFLICT(user_id)
+            DO UPDATE SET
+                profile_json = excluded.profile_json,
+                updated_at = CURRENT_TIMESTAMP
+        """, (
+            user_id,
+            json.dumps(profile, ensure_ascii=False)
+        ))
+
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+def extract_personal_facts(user_message):
+
+    instructions = """
+You are JARVIS Personal Memory Extractor.
+
+Extract only stable personal information that the
+user explicitly shares about themselves.
+
+Return ONLY valid JSON with these fields:
+
+{
+  "name": null,
+  "interests": [],
+  "favorite_topics": [],
+  "preferred_language": null,
+  "response_style": null,
+  "humor_style": null,
+  "ongoing_projects": []
+}
+
+Rules:
+
+1. Never invent personal information.
+2. Do not infer sensitive personal characteristics.
+3. Only extract information explicitly stated by the user.
+4. Ignore information about fictional characters.
+5. Do not save temporary questions as interests.
+6. Return empty arrays and null for unknown information.
+7. Keep interests and projects concise.
+8. If the user explicitly corrects their name or preference,
+   return the corrected value.
+"""
+
+    for model in MODELS:
+
+        try:
+
+            response = client.chat.completions.create(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": instructions
+                    },
+                    {
+                        "role": "user",
+                        "content": user_message[:3000]
+                    }
+                ],
+                temperature=0.1,
+                max_tokens=300
+            )
+
+            output = response.choices[0].message.content or ""
+
+            start = output.find("{")
+            end = output.rfind("}")
+
+            if start == -1 or end == -1:
+                return {}
+
+            facts = json.loads(output[start:end + 1])
+
+            if not isinstance(facts, dict):
+                return {}
+
+            return facts
+
+        except Exception as error:
+
+            app.logger.warning(
+                "Memory extraction failed with %s: %s",
+                model,
+                error
+            )
+
+    return {}
+
+
+def update_personal_intelligence(user_id, user_message):
+
+    facts = extract_personal_facts(user_message)
+
+    if not facts:
+        return
+
+    profile = get_personal_profile(user_id)
+
+    allowed_fields = [
+        "name",
+        "preferred_language",
+        "response_style",
+        "humor_style"
+    ]
+
+    # Update explicitly provided preferences
+    for field in allowed_fields:
+
+        value = facts.get(field)
+
+        if isinstance(value, str) and value.strip():
+            profile[field] = value.strip()[:150]
+
+    # Merge interests and projects without duplicates
+    list_fields = [
+        "interests",
+        "favorite_topics",
+        "ongoing_projects"
+    ]
+
+    for field in list_fields:
+
+        values = facts.get(field)
+
+        if not isinstance(values, list):
+            continue
+
+        existing = profile.get(field, [])
+
+        if not isinstance(existing, list):
+            existing = []
+
+        for value in values:
+
+            if not isinstance(value, str):
+                continue
+
+            value = value.strip()[:120]
+
+            if value and value.lower() not in [
+                item.lower()
+                for item in existing
+                if isinstance(item, str)
+            ]:
+                existing.append(value)
+
+        profile[field] = existing[-30:]
+
+    save_personal_profile(user_id, profile)
+
+
+# ==========================================
+# PERSONAL INTELLIGENCE READY
+# ==========================================
 
 
 initialize_memory()
@@ -861,29 +1074,86 @@ def do_action():
     return jsonify({"ok": False}), 400
 
 
-def complete(messages):
+
+def complete(messages, profile=None):
+
     order = MODELS
+
     if _good_model[0]:
-        order = [_good_model[0]] + [m for m in MODELS if m != _good_model[0]]
+        order = (
+            [_good_model[0]] +
+            [m for m in MODELS if m != _good_model[0]]
+        )
+
     last = None
+
+    # Existing JARVIS system instructions
+    system_messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT
+        }
+    ]
+
+    # Add private personal memory
+    if profile:
+
+        personal_context = """
+JARVIS PRIVATE USER MEMORY:
+
+Use this information to personalize responses
+when relevant.
+
+Do not unnecessarily reveal or repeat this memory.
+Do not invent personal information.
+Respect corrections made by the user.
+
+USER PROFILE:
+""" + json.dumps(profile, ensure_ascii=False)
+
+        system_messages.append({
+            "role": "system",
+            "content": personal_context
+        })
+
     for model in order:
+
         try:
+
             kwargs = {}
+
             if model.startswith("openai/gpt-oss"):
-                kwargs["extra_body"] = {"reasoning_effort": "low"}
+                kwargs["extra_body"] = {
+                    "reasoning_effort": "low"
+                }
+
             r = client.chat.completions.create(
                 model=model,
-                messages=[{"role": "system", "content": SYSTEM_PROMPT}, *messages],
+                messages=[
+                    *system_messages,
+                    *messages
+                ],
                 max_tokens=220,
                 temperature=0.6,
                 **kwargs,
             )
+
             _good_model[0] = model
+
             return r.choices[0].message.content or "Done."
+
         except Exception as e:
+
             last = e
-            app.logger.warning("Model %s failed: %s", model, e)
+
+            app.logger.warning(
+                "Model %s failed: %s",
+                model,
+                e
+            )
+
     raise last
+
 
 
 
@@ -899,7 +1169,6 @@ def chat():
 
     user_id = str(data.get("user_id", "")).strip()
 
-    # Validate browser identity
     if not re.fullmatch(r"[A-Za-z0-9_-]{16,80}", user_id):
         return jsonify({
             "error": "Invalid user identity."
@@ -934,23 +1203,37 @@ def chat():
 
     try:
 
-        # Save user message silently
+        # Save user message
         save_memory(
             user_id,
             "user",
             user_message
         )
 
-        # Retrieve previous conversations
+        # Extract and update personal information
+        update_personal_intelligence(
+            user_id,
+            user_message
+        )
+
+        # Retrieve personal profile
+        personal_profile = get_personal_profile(
+            user_id
+        )
+
+        # Retrieve conversation memory
         previous_memory = retrieve_memory(
             user_id,
             limit=16
         )
 
-        # Generate response using existing AI brain
-        answer = complete(previous_memory)
+        # Generate personalized response
+        answer = complete(
+            previous_memory,
+            personal_profile
+        )
 
-        # Save JARVIS response silently
+        # Save JARVIS response
         save_memory(
             user_id,
             "assistant",
@@ -971,7 +1254,6 @@ def chat():
         return jsonify({
             "error": "Memory or AI processing failed."
         }), 502
-
 
 
 if __name__ == "__main__":
