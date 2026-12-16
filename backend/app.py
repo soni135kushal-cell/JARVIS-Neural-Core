@@ -1,6 +1,7 @@
 import difflib
 import os
 import re
+import sqlite3
 import subprocess
 import threading
 import time
@@ -20,10 +21,108 @@ URL = "http://127.0.0.1:5000"
 API_KEY = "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"
 client = Groq(api_key=API_KEY) if API_KEY and API_KEY != "PASTE_NEW_GROQ_API_KEY_HERE" else None
 
+
 MODELS = ["llama-3.1-8b-instant", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]
 _good_model = [None]
 
 
+# ==========================================
+# JARVIS SILENT LONG-TERM MEMORY ENGINE
+# ==========================================
+
+DB_PATH = os.environ.get(
+    "JARVIS_DB_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                 "jarvis_memory.db")
+)
+
+
+def memory_db():
+
+    conn = sqlite3.connect(DB_PATH, timeout=20)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def initialize_memory():
+
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+    conn = memory_db()
+
+    try:
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS conversations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_conversation_user
+            ON conversations(user_id, id)
+        """)
+
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+def save_memory(user_id, role, content):
+
+    conn = memory_db()
+
+    try:
+
+        conn.execute("""
+            INSERT INTO conversations
+            (user_id, role, content)
+            VALUES (?, ?, ?)
+        """, (user_id, role, content))
+
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+def retrieve_memory(user_id, limit=16):
+
+    conn = memory_db()
+
+    try:
+
+        rows = conn.execute("""
+            SELECT role, content
+            FROM conversations
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+        """, (user_id, limit)).fetchall()
+
+        return [
+            {
+                "role": row["role"],
+                "content": row["content"]
+            }
+            for row in reversed(rows)
+        ]
+
+    finally:
+        conn.close()
+
+
+initialize_memory()
+
+# ==========================================
+# MEMORY ENGINE READY
+# ==========================================
 
 
 SYSTEM_PROMPT = """
@@ -787,36 +886,92 @@ def complete(messages):
     raise last
 
 
+
 @app.route("/api/chat", methods=["POST"])
 def chat():
+
     if not client:
-        return jsonify({"error": "Add a valid Groq API key."}), 503
+        return jsonify({
+            "error": "Groq API is unavailable."
+        }), 503
 
     data = request.get_json(silent=True) or {}
+
+    user_id = str(data.get("user_id", "")).strip()
+
+    # Validate browser identity
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,80}", user_id):
+        return jsonify({
+            "error": "Invalid user identity."
+        }), 400
+
     raw_messages = data.get("messages", [])
+
     if not isinstance(raw_messages, list):
-        return jsonify({"error": "Messages must be a list."}), 400
+        return jsonify({
+            "error": "Invalid messages."
+        }), 400
 
-    messages = []
-    for message in raw_messages[-6:]:
-        if not isinstance(message, dict):
-            continue
-        role = message.get("role")
-        content = message.get("content")
-        if role not in ("user", "assistant") or not isinstance(content, str):
-            continue
-        content = content.strip()
-        if content:
-            messages.append({"role": role, "content": content[:4000]})
+    user_message = None
 
-    if not messages or messages[-1]["role"] != "user":
-        return jsonify({"error": "Invalid message."}), 400
+    for item in reversed(raw_messages):
+
+        if not isinstance(item, dict):
+            continue
+
+        if item.get("role") == "user":
+
+            content = item.get("content")
+
+            if isinstance(content, str) and content.strip():
+                user_message = content.strip()[:4000]
+                break
+
+    if not user_message:
+        return jsonify({
+            "error": "No valid user message."
+        }), 400
 
     try:
-        return jsonify({"answer": complete(messages)})
+
+        # Save user message silently
+        save_memory(
+            user_id,
+            "user",
+            user_message
+        )
+
+        # Retrieve previous conversations
+        previous_memory = retrieve_memory(
+            user_id,
+            limit=16
+        )
+
+        # Generate response using existing AI brain
+        answer = complete(previous_memory)
+
+        # Save JARVIS response silently
+        save_memory(
+            user_id,
+            "assistant",
+            answer
+        )
+
+        return jsonify({
+            "answer": answer,
+            "memory_active": True
+        })
+
     except Exception:
-        app.logger.exception("Groq API request failed")
-        return jsonify({"error": "Groq API request failed."}), 502
+
+        app.logger.exception(
+            "JARVIS memory processing failed"
+        )
+
+        return jsonify({
+            "error": "Memory or AI processing failed."
+        }), 502
+
 
 
 if __name__ == "__main__":
