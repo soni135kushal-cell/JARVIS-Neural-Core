@@ -661,9 +661,10 @@ function handleCommand(raw){
   let s=raw.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/^(hey |ok |okay |yo )?jarvis\s*/,'');
   let m;
 
-  if(/^(stop|quiet|silence|shut up|enough|cancel)$/.test(s)){
-    speechSynthesis.cancel();speaking=false;return true;
-  }
+  if(/^(stop|stop jarvis|quiet|silence|shut up|enough|cancel)$/.test(s)){
+  stopJarvisSpeaking();
+  return true;
+}
 
   // Open Spotify and play specific music / song
   if(m=s.match(/^(?:open\s+spotify(?:\s+and)?\s+)?play\s+(.+?)(?:\s+on\s+spotify)?$/)){
@@ -820,21 +821,59 @@ async function ask(message){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let recognition=null,recActive=false,restartTimer=null,lastSpoken='',lastSpokenAt=0;
 
+function stopJarvisSpeaking() {
+  speechSynthesis.cancel();
+
+  speaking = false;
+  thinking = false;
+  ignoreUntil = performance.now() + 200;
+
+  clearTimeout(speechPanelHideTimer);
+  clearInterval(speechFallbackTimer);
+
+  hideSpeechTranscript();
+
+  const output = document.getElementById("jarvis-speech-text");
+  if (output) output.replaceChildren();
+
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch (e) {}
+  }
+
+  scheduleRestart(300);
+}
+    
 function scheduleRestart(delay){
   clearTimeout(restartTimer);
   restartTimer=setTimeout(startVoiceLoop,delay);
 }
 
+
 function acceptTranscript(t){
-  const clean=t.trim();
-  if(clean.length<2)return;
-  const isStop=/^(jarvis[ ,]*)?(stop|quiet|silence|enough|cancel)$/i.test(clean);
-  if((speaking||performance.now()<ignoreUntil)&&!isStop)return;
-  const now=performance.now();
-  if(clean.toLowerCase()===lastSpoken&&now-lastSpokenAt<1800)return;
-  lastSpoken=clean.toLowerCase();
-  lastSpokenAt=now;
-  ask(clean);
+    const clean = t.trim();
+    if(clean.length < 2) return;
+
+    // Detect the voice interruption command
+    const isStop = /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?stop(?:\s+jarvis)?[.! ]*$/i.test(clean);
+
+    if(isStop) {
+        stopJarvisSpeaking();
+        return;
+    }
+
+    // Ignore normal questions while JARVIS is speaking
+    if(speaking || performance.now() < ignoreUntil) return;
+
+    const now = performance.now();
+
+    if(clean.toLowerCase() === lastSpoken && now-lastSpokenAt < 1800) return;
+
+    lastSpoken = clean.toLowerCase();
+    lastSpokenAt = now;
+
+    ask(clean);
 }
 
 function startVoiceLoop(){
@@ -896,11 +935,13 @@ function startVoiceLoop(){
   }
 }
 
+
 setInterval(()=>{
-  if(!recActive&&micState!=='denied'&&!speaking){
-    startVoiceLoop();
-  }
+    if(!recActive && micState !== 'denied') {
+        startVoiceLoop();
+    }
 },1200);
+
 
 /* ================= ENHANCED HAND GESTURE SUITE ================= */
 let camActive=false,cameraRunner=null,cameraStream=null,frameN=0;
