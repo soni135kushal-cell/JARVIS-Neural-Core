@@ -937,12 +937,12 @@ function startVoiceLoop(){
 
 
 setInterval(()=>{
-    if(!recActive && micState !== 'denied') {
-        startVoiceLoop();
-    }
+  if(!recActive && micState !== 'denied') {
+    startVoiceLoop();
+  }
 },1200);
 
-
+    
 /* ================= ENHANCED HAND GESTURE SUITE ================= */
 let camActive=false,cameraRunner=null,cameraStream=null,frameN=0;
 const TAN_T=TAN*7.4;
