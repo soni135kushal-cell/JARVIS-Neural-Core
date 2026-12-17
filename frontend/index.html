@@ -32,6 +32,61 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 #cursor.pinch{width:18px;height:18px;background:rgba(77,225,255,.25)}
 #cursor.draw{border-style:dashed;box-shadow:0 0 22px var(--c)}
+
+/* JARVIS TRANSPARENT LIVE WORDS */
+#jarvis-speech-panel {
+    position: fixed;
+    top: 22%;
+    right: 25px;
+    width: 240px;
+    max-height: 55vh;
+
+    background: transparent;
+    border: none;
+    box-shadow: none;
+
+    color: #b9f7ff;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    font-weight: 500;
+
+    text-shadow:
+        0 0 5px #00d9ff,
+        0 0 12px rgba(0, 217, 255, 0.5);
+
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 9999;
+}
+
+#jarvis-speech-panel.visible {
+    opacity: 1;
+}
+
+#jarvis-speech-text {
+    max-height: 55vh;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+#jarvis-speech-text::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    #jarvis-speech-panel {
+        right: 10px;
+        top: 18%;
+        width: 145px;
+        font-size: 12px;
+    }
+}
+
 </style>
 <script src="./config.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -52,6 +107,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
   <div id="tip"></div>
  </div>
 </div>
+ 
+<!-- JARVIS TRANSPARENT SPEECH TEXT -->
+<div id="jarvis-speech-panel">
+    <div id="jarvis-speech-text"></div>
+</div>
+
 <div id="cursor"></div>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
@@ -370,33 +431,134 @@ function pickVoice(){
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 
-function speak(text,isGreeting){
-  if(!('speechSynthesis' in window))return;
-  const clean=String(text||'').replace(/[*_#`]/g,'').trim();
-  if(!clean)return;
-  speechSynthesis.cancel();
-  const parts=clean.match(/[^.!?]+[.!?]*/g)||[clean];
-  parts.forEach((part,i)=>{
-    const u=new SpeechSynthesisUtterance(part.trim());
-    if(voiceChoice){u.voice=voiceChoice;u.lang=voiceChoice.lang;}
-    else u.lang='en-GB';
-    u.pitch=1.0;
-    u.rate=0.98;
-    u.volume=1.0;
-    if(i===0){
-      u.onstart=()=>{speaking=true;pendingGreeting=false;fireWave();};
-    }
-    if(i===parts.length-1){
-      u.onend=()=>{speaking=false;ignoreUntil=performance.now()+450;startVoiceLoop();};
-      u.onerror=()=>{
-        speaking=false;ignoreUntil=performance.now()+250;
-        if(isGreeting)pendingGreeting=true;
-        startVoiceLoop();
-      };
-    }
-    speechSynthesis.speak(u);
-  });
+
+let speechPanelHideTimer = null;
+let speechFallbackTimer = null;
+
+function setSpeechTranscript(text) {
+    const panel = document.getElementById("jarvis-speech-panel");
+    const output = document.getElementById("jarvis-speech-text");
+
+    if (!panel || !output) return;
+
+    output.textContent = text;
+    panel.classList.add("visible");
+    output.scrollTop = output.scrollHeight;
 }
+
+function hideSpeechTranscript() {
+    const panel = document.getElementById("jarvis-speech-panel");
+
+    if (panel) panel.classList.remove("visible");
+}
+
+function speak(text, isGreeting) {
+    if (!("speechSynthesis" in window)) return;
+
+    const clean = String(text || "").replace(/[*_#`]/g, "").trim();
+    if (!clean) return;
+
+    clearTimeout(speechPanelHideTimer);
+    clearInterval(speechFallbackTimer);
+
+    speechSynthesis.cancel();
+
+    const parts = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+    let completedText = "";
+
+    parts.forEach((part, i) => {
+        const u = new SpeechSynthesisUtterance(part.trim());
+
+        if (voiceChoice) {
+            u.voice = voiceChoice;
+            u.lang = voiceChoice.lang;
+        } else {
+            u.lang = "en-GB";
+        }
+
+        u.pitch = 1.0;
+        u.rate = 0.98;
+        u.volume = 1.0;
+
+        let boundaryDetected = false;
+        let fallbackWord = 0;
+        const words = part.trim().split(/\s+/);
+
+        u.onstart = () => {
+            speaking = true;
+            pendingGreeting = false;
+            fireWave();
+
+            setSpeechTranscript(completedText + words[0]);
+
+            speechFallbackTimer = setInterval(() => {
+                if (boundaryDetected) return;
+
+                fallbackWord++;
+
+                const visiblePart = words
+                    .slice(0, fallbackWord + 1)
+                    .join(" ");
+
+                setSpeechTranscript(
+                    completedText + visiblePart
+                );
+
+                if (fallbackWord >= words.length) {
+                    clearInterval(speechFallbackTimer);
+                }
+            }, 350);
+        };
+
+        u.onboundary = (event) => {
+            if (event.name && event.name !== "word") return;
+
+            boundaryDetected = true;
+            clearInterval(speechFallbackTimer);
+
+            if (typeof event.charIndex === "number") {
+                const end = event.charIndex + (event.charLength || 1);
+                setSpeechTranscript(
+                    completedText + part.slice(0, end)
+                );
+            }
+        };
+
+        u.onend = () => {
+            clearInterval(speechFallbackTimer);
+
+            completedText += part;
+            setSpeechTranscript(completedText);
+
+            if (i === parts.length - 1) {
+                speaking = false;
+                ignoreUntil = performance.now() + 450;
+                startVoiceLoop();
+
+                speechPanelHideTimer = setTimeout(() => {
+                    hideSpeechTranscript();
+                }, 6500);
+            }
+        };
+
+        u.onerror = () => {
+            clearInterval(speechFallbackTimer);
+            speaking = false;
+            ignoreUntil = performance.now() + 250;
+
+            if (isGreeting) pendingGreeting = true;
+
+            speechPanelHideTimer = setTimeout(() => {
+                hideSpeechTranscript();
+            }, 4000);
+
+            startVoiceLoop();
+        };
+
+        speechSynthesis.speak(u);
+    });
+}
+
 
 /* ================= RELIABLE ANDROID LAUNCH & MEDIA ACTIONS ================= */
 function launchIntentNow(intentStr,fallbackUrl){
