@@ -32,43 +32,45 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 
 
-/* JARVIS PREMIUM CHALKBOARD */
+/* JARVIS 3D WOODEN STAND BLACKBOARD */
 
 #jarvis-speech-panel {
     position: fixed;
-    right: 24px;
-    top: 50%;
-    transform: translateY(-50%);
+    right: 20px;
+    top: 60%;
+    transform: translateY(-50%) perspective(700px)
+               rotateY(-5deg) rotateX(2deg);
 
-    width: 230px;
-    min-height: 190px;
-    max-height: 240px;
-    padding: 22px 14px;
+    width: 190px;
+    min-height: 145px;
+    max-height: 190px;
+
+    padding: 17px 12px;
 
     background:
         linear-gradient(
             145deg,
-            #173b25,
-            #0c2517 45%,
-            #193c26 75%,
-            #102b1b
+            #183d27,
+            #0b2115 48%,
+            #193b25
         ) padding-box,
         linear-gradient(
             135deg,
-            #e0a15b,
-            #75401d,
-            #c98542,
-            #5b2d16,
-            #d69a56
+            #e8bd82,
+            #75401e,
+            #d49a59,
+            #603719,
+            #e1ad6c
         ) border-box;
 
-    border: 10px solid transparent;
+    border: 8px solid transparent;
     border-radius: 5px;
 
     box-shadow:
-        inset 0 0 22px rgba(0,0,0,0.55),
-        0 8px 22px rgba(0,0,0,0.65),
-        0 0 12px rgba(90,180,130,0.12);
+        inset 0 0 0 2px rgba(225,190,135,0.2),
+        inset 0 0 24px rgba(0,0,0,0.55),
+        5px 7px 0 #63391e,
+        8px 12px 18px rgba(0,0,0,0.55);
 
     pointer-events: none;
     z-index: 9999;
@@ -77,11 +79,75 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     transition: opacity 0.5s ease;
 }
 
+/* TWO WOODEN STAND LEGS AND SUPPORT */
+
+#jarvis-speech-panel::before {
+    content: "";
+    position: absolute;
+
+    left: 8%;
+    bottom: -78px;
+
+    width: 84%;
+    height: 82px;
+
+    z-index: -1;
+
+    background:
+        linear-gradient(
+            75deg,
+            transparent 40%,
+            #75401f 41%,
+            #c28a50 47%,
+            #75401f 53%,
+            transparent 54%
+        ) left / 50% 100% no-repeat,
+
+        linear-gradient(
+            105deg,
+            transparent 40%,
+            #75401f 41%,
+            #c28a50 47%,
+            #75401f 53%,
+            transparent 54%
+        ) right / 50% 100% no-repeat,
+
+        linear-gradient(
+            #a66b38,
+            #593018
+        ) center 65% / 88% 7px no-repeat;
+
+    filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.5));
+}
+
+/* WOODEN CHALK TRAY */
+
+#jarvis-speech-panel::after {
+    content: "";
+    position: absolute;
+
+    left: -5%;
+    bottom: -13px;
+
+    width: 110%;
+    height: 9px;
+
+    background: linear-gradient(
+        to bottom,
+        #e0ad70,
+        #925528 45%,
+        #4c2917
+    );
+
+    border-radius: 2px;
+    box-shadow: 0 4px 5px rgba(0,0,0,0.45);
+}
+
 #jarvis-speech-panel.visible {
     opacity: 1;
 }
 
-/* CHALKBOARD TEXT */
+/* CHALK TEXT */
 
 #jarvis-speech-text {
     display: flex;
@@ -97,8 +163,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     letter-spacing: 0.35px;
     line-height: 1.65;
 
-    color: #c4e8ee;
-    text-shadow: 0 0 8px rgba(100, 210, 230, 0.22);
+    color: #e2f0df;
+    text-shadow: 0 0 5px rgba(210,240,215,0.25);
 }
 
 .jarvis-transcript-line {
@@ -109,16 +175,22 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     animation: none;
 }
 
-/* MOBILE DISPLAY */
+/* MOBILE VERSION */
 
 @media (max-width: 600px) {
     #jarvis-speech-panel {
-        right: 8px;
-        width: 180px;
-        min-height: 165px;
-        max-height: 220px;
-        padding: 18px 10px;
-        border-width: 7px;
+        right: 9px;
+        top: 60%;
+        width: 155px;
+        min-height: 125px;
+        max-height: 175px;
+        padding: 14px 9px;
+        border-width: 6px;
+    }
+
+    #jarvis-speech-panel::before {
+        bottom: -65px;
+        height: 68px;
     }
 
     #jarvis-speech-text {
@@ -126,6 +198,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
         line-height: 1.6;
     }
 }
+
 
 </style>
 <script src="./config.js"></script>
