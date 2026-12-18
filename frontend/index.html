@@ -32,45 +32,43 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 
 
-/* JARVIS 3D WOODEN STAND BLACKBOARD */
+/* UNIVERSAL MINI 3D JARVIS BLACKBOARD */
 
 #jarvis-speech-panel {
     position: fixed;
-    right: 20px;
-    top: 60%;
+    right: 24px;
+    top: 68%;
     transform: translateY(-50%) perspective(700px)
-               rotateY(-5deg) rotateX(2deg);
+               rotateY(-4deg);
 
-    width: 190px;
-    min-height: 145px;
-    max-height: 190px;
-
-    padding: 17px 12px;
+    width: 150px;
+    min-height: 105px;
+    max-height: 140px;
+    padding: 12px 9px;
 
     background:
         linear-gradient(
             145deg,
-            #183d27,
-            #0b2115 48%,
-            #193b25
+            #173b25,
+            #0b2116 50%,
+            #193c26
         ) padding-box,
         linear-gradient(
             135deg,
-            #e8bd82,
+            #e6b77b,
             #75401e,
             #d49a59,
             #603719,
-            #e1ad6c
+            #c58a4d
         ) border-box;
 
-    border: 8px solid transparent;
+    border: 6px solid transparent;
     border-radius: 5px;
 
     box-shadow:
-        inset 0 0 0 2px rgba(225,190,135,0.2),
-        inset 0 0 24px rgba(0,0,0,0.55),
-        5px 7px 0 #63391e,
-        8px 12px 18px rgba(0,0,0,0.55);
+        inset 0 0 18px rgba(0,0,0,0.5),
+        4px 6px 0 #63391e,
+        7px 10px 14px rgba(0,0,0,0.5);
 
     pointer-events: none;
     z-index: 9999;
@@ -79,45 +77,21 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     transition: opacity 0.5s ease;
 }
 
-/* TWO WOODEN STAND LEGS AND SUPPORT */
+/* MINI WOODEN STAND */
 
 #jarvis-speech-panel::before {
     content: "";
     position: absolute;
-
     left: 8%;
-    bottom: -78px;
-
+    bottom: -43px;
     width: 84%;
-    height: 82px;
-
+    height: 47px;
     z-index: -1;
 
     background:
-        linear-gradient(
-            75deg,
-            transparent 40%,
-            #75401f 41%,
-            #c28a50 47%,
-            #75401f 53%,
-            transparent 54%
-        ) left / 50% 100% no-repeat,
-
-        linear-gradient(
-            105deg,
-            transparent 40%,
-            #75401f 41%,
-            #c28a50 47%,
-            #75401f 53%,
-            transparent 54%
-        ) right / 50% 100% no-repeat,
-
-        linear-gradient(
-            #a66b38,
-            #593018
-        ) center 65% / 88% 7px no-repeat;
-
-    filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.5));
+        linear-gradient(75deg, transparent 40%, #75401f 42%, #c28a50 48%, #75401f 54%, transparent 56%) left / 50% 100% no-repeat,
+        linear-gradient(105deg, transparent 40%, #75401f 42%, #c28a50 48%, #75401f 54%, transparent 56%) right / 50% 100% no-repeat,
+        linear-gradient(#a66b38,#593018) center 65% / 88% 5px no-repeat;
 }
 
 /* WOODEN CHALK TRAY */
@@ -125,29 +99,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #jarvis-speech-panel::after {
     content: "";
     position: absolute;
+    left: -4%;
+    bottom: -10px;
+    width: 108%;
+    height: 6px;
 
-    left: -5%;
-    bottom: -13px;
-
-    width: 110%;
-    height: 9px;
-
-    background: linear-gradient(
-        to bottom,
-        #e0ad70,
-        #925528 45%,
-        #4c2917
-    );
-
+    background: linear-gradient(#e0ad70,#925528,#4c2917);
     border-radius: 2px;
-    box-shadow: 0 4px 5px rgba(0,0,0,0.45);
 }
+
+/* TRANSCRIPT */
 
 #jarvis-speech-panel.visible {
     opacity: 1;
 }
-
-/* CHALK TEXT */
 
 #jarvis-speech-text {
     display: flex;
@@ -158,10 +123,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     overflow: hidden;
 
     font-family: "Segoe UI", sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.35px;
-    line-height: 1.65;
+    line-height: 1.5;
 
     color: #e2f0df;
     text-shadow: 0 0 5px rgba(210,240,215,0.25);
@@ -175,31 +140,30 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     animation: none;
 }
 
-/* MOBILE VERSION */
+/* SMALL SCREEN ADJUSTMENT */
 
 @media (max-width: 600px) {
     #jarvis-speech-panel {
-        right: 9px;
-        top: 60%;
-        width: 155px;
-        min-height: 125px;
-        max-height: 175px;
-        padding: 14px 9px;
-        border-width: 6px;
+        right: 8px;
+        top: 68%;
+        width: 125px;
+        min-height: 95px;
+        max-height: 125px;
+        padding: 10px 7px;
+        border-width: 5px;
     }
 
     #jarvis-speech-panel::before {
-        bottom: -65px;
-        height: 68px;
+        bottom: -36px;
+        height: 40px;
     }
 
     #jarvis-speech-text {
-        font-size: 11px;
-        line-height: 1.6;
+        font-size: 10px;
+        line-height: 1.45;
     }
 }
-
-
+    
 </style>
 <script src="./config.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -1108,8 +1072,46 @@ async function startHandLoop(){
 
     let previousPinch=false,lastTap=0,swipeX=null,swipeT=0,themeCool=0,fistCool=0,peaceCool=0;
 
+    // FINGER SNAP COLOR CONTROL
+let snapPinched = false;
+let lastSnapTime = 0;
+
+function detectFingerSnap(lm) {
+    const now = performance.now();
+
+    const distance = Math.hypot(
+        lm[4].x - lm[12].x,
+        lm[4].y - lm[12].y
+    );
+
+    const palmSize = Math.hypot(
+        lm[0].x - lm[9].x,
+        lm[0].y - lm[9].y
+    );
+
+    if (palmSize === 0) return;
+
+    const pinchDistance = distance / palmSize;
+
+    if (pinchDistance < 0.22) {
+        snapPinched = true;
+    }
+
+    if (
+        snapPinched &&
+        pinchDistance > 0.42 &&
+        now - lastSnapTime > 700
+    ) {
+        snapPinched = false;
+        lastSnapTime = now;
+        applyTheme(themeIdx + 1);
+    }
+}
+
+// EXISTING HAND TRACKING FUNCTION
     hands.onResults(results=>{
-      const lm=results.multiHandLandmarks&&results.multiHandLandmarks[0];
+      const lm=results.multiHandLandmarks&&results.multiHandLandmarks[0];      
+      detectFingerSnap(lm); 
       if(!lm){
         cursor.style.display='none';
         handVisible=false;drawing=false;previousPinch=false;lastDX=null;swipeX=null;
