@@ -31,19 +31,44 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor{position:fixed;width:28px;height:28px;border:2px solid var(--c);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;box-shadow:0 0 16px var(--c);transition:width .1s,height .1s}
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 
-/* JARVIS MINIMAL FLOATING TRANSCRIPT */
+
+/* JARVIS PREMIUM CHALKBOARD */
 
 #jarvis-speech-panel {
     position: fixed;
     right: 24px;
     top: 50%;
     transform: translateY(-50%);
-    width: 230px;
-    max-height: 190px;
 
-    background: transparent;
-    border: none;
-    box-shadow: none;
+    width: 230px;
+    min-height: 190px;
+    max-height: 240px;
+    padding: 22px 14px;
+
+    background:
+        linear-gradient(
+            145deg,
+            #173b25,
+            #0c2517 45%,
+            #193c26 75%,
+            #102b1b
+        ) padding-box,
+        linear-gradient(
+            135deg,
+            #e0a15b,
+            #75401d,
+            #c98542,
+            #5b2d16,
+            #d69a56
+        ) border-box;
+
+    border: 10px solid transparent;
+    border-radius: 5px;
+
+    box-shadow:
+        inset 0 0 22px rgba(0,0,0,0.55),
+        0 8px 22px rgba(0,0,0,0.65),
+        0 0 12px rgba(90,180,130,0.12);
 
     pointer-events: none;
     z-index: 9999;
@@ -55,6 +80,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #jarvis-speech-panel.visible {
     opacity: 1;
 }
+
+/* CHALKBOARD TEXT */
 
 #jarvis-speech-text {
     display: flex;
@@ -82,21 +109,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     animation: none;
 }
 
-@keyframes jarvisLineAppear {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
+/* MOBILE DISPLAY */
 
 @media (max-width: 600px) {
     #jarvis-speech-panel {
-        right: 9px;
-        width: 135px;
+        right: 8px;
+        width: 180px;
+        min-height: 165px;
+        max-height: 220px;
+        padding: 18px 10px;
+        border-width: 7px;
     }
 
     #jarvis-speech-text {
