@@ -165,6 +165,49 @@ function applyTheme(i){
   fireWave();
 }
 
+
+// SMOOTH HAND-CONTROLLED BLUE TO GOLD TRANSITION
+const swipeBlueMain = new THREE.Color(THEMES[0].main);
+const swipeGoldMain = new THREE.Color(THEMES[1].main);
+
+const swipeBlueLight = new THREE.Color(THEMES[0].light);
+const swipeGoldLight = new THREE.Color(THEMES[1].light);
+
+const swipeBlueDark = new THREE.Color(THEMES[0].dark);
+const swipeGoldDark = new THREE.Color(THEMES[1].dark);
+
+const swipeBlueCSS = new THREE.Color(THEMES[0].css);
+const swipeGoldCSS = new THREE.Color(THEMES[1].css);
+
+const swipeMain = new THREE.Color();
+const swipeLight = new THREE.Color();
+const swipeDark = new THREE.Color();
+const swipeCSS = new THREE.Color();
+
+function applySwipeColor(progress) {
+    const t = clamp(progress, 0, 1);
+
+    swipeMain.copy(swipeBlueMain).lerp(swipeGoldMain, t);
+    swipeLight.copy(swipeBlueLight).lerp(swipeGoldLight, t);
+    swipeDark.copy(swipeBlueDark).lerp(swipeGoldDark, t);
+    swipeCSS.copy(swipeBlueCSS).lerp(swipeGoldCSS, t);
+
+    matMain.forEach(m => m.color.copy(swipeMain));
+    matLight.forEach(m => m.color.copy(swipeLight));
+    matDark.forEach(m => m.color.copy(swipeDark));
+
+    trailColor.copy(swipeMain);
+
+    document.documentElement.style.setProperty(
+        '--c',
+        swipeCSS.getStyle()
+    );
+
+    $('#theme').textContent =
+        t < 0.5 ? 'JARVIS BLUE' : 'MARK 85 GOLD';
+}
+
+
 /* ================= 4K SMOOTH CORE ================= */
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
@@ -1032,14 +1075,10 @@ async function startHandLoop(){
         flash('PULSE WAVE',1200);
       }
 
-      // Open palm horizontal swipe: switch theme
-      if(spread>2.0){
-        if(swipeX===null||now-swipeT>350){swipeX=lm[9].x;swipeT=now;}
-        else if(Math.abs(lm[9].x-swipeX)>.28&&now>themeCool){
-          applyTheme(themeIdx+(lm[9].x<swipeX?1:-1));
-          themeCool=now+1100;swipeX=null;
-        }
-      }else swipeX=null;
+      // OPEN PALM: CONTINUOUS HAND-CONTROLLED COLOR TRANSITION
+if(spread > 2.0) {
+    applySwipeColor(lm[9].x);
+}
 
       // Pinch toggle shatter/reform, or open palm spread zoom
       if(pinch){
