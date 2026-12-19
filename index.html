@@ -32,7 +32,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 
 
-/* UNIVERSAL MINI 3D JARVIS BLACKBOARD */
+
+/* =====================================================
+   JARVIS PREMIUM FIRE GREENBOARD — MAIN DESIGN
+   ===================================================== */
 
 #jarvis-speech-panel {
     position: fixed;
@@ -40,35 +43,32 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     top: 68%;
     transform: translateY(-50%) perspective(700px)
                rotateY(-4deg);
-    overflow: hidden;
-    width: 150px;
-    min-height: 105px;
-    max-height: 140px;
-    padding: 12px 9px;
+
+    width: 190px;
+    min-height: 125px;
+    max-height: 155px;
+    padding: 14px 12px;
+
+    box-sizing: border-box;
+    isolation: isolate;
 
     background:
-        linear-gradient(
-            145deg,
-            #173b25,
-            #0b2116 50%,
-            #193c26
-        ) padding-box,
-        linear-gradient(
-            135deg,
-            #e6b77b,
-            #75401e,
-            #d49a59,
-            #603719,
-            #c58a4d
-        ) border-box;
+        radial-gradient(
+            ellipse at center,
+            #17452c 0%,
+            #0b2b1a 65%,
+            #061b11 100%
+        );
 
-    border: 6px solid transparent;
-    border-radius: 5px;
+    border: 7px solid #75401e;
+    border-radius: 9px;
 
     box-shadow:
-        inset 0 0 18px rgba(0,0,0,0.5),
-        4px 6px 0 #63391e,
-        7px 10px 14px rgba(0,0,0,0.5);
+        inset 0 0 22px rgba(0,0,0,0.65),
+        0 0 12px rgba(255,100,0,0.35),
+        0 0 28px rgba(255,65,0,0.2),
+        5px 7px 0 #472511,
+        9px 13px 20px rgba(0,0,0,0.65);
 
     pointer-events: none;
     z-index: 9999;
@@ -77,94 +77,336 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     transition: opacity 0.5s ease;
 }
 
-/* MINI WOODEN STAND */
+/* =====================================================
+   WOODEN FRAME — PREMIUM BROWN FINISH
+   ===================================================== */
 
-#jarvis-speech-panel::before {
-    content: "";
-    position: absolute;
-    left: 8%;
-    bottom: -43px;
-    width: 84%;
-    height: 47px;
-    z-index: -1;
+#jarvis-speech-panel {
+    border-color: #8b5429;
 
     background:
-        linear-gradient(75deg, transparent 40%, #75401f 42%, #c28a50 48%, #75401f 54%, transparent 56%) left / 50% 100% no-repeat,
-        linear-gradient(105deg, transparent 40%, #75401f 42%, #c28a50 48%, #75401f 54%, transparent 56%) right / 50% 100% no-repeat,
-        linear-gradient(#a66b38,#593018) center 65% / 88% 5px no-repeat;
+        linear-gradient(
+            145deg,
+            #17432a,
+            #092516 55%,
+            #143a25
+        ) padding-box,
+        linear-gradient(
+            135deg,
+            #f0bd78,
+            #713b1b,
+            #d9954b,
+            #48230e,
+            #e4a45e
+        ) border-box;
 }
 
-/* WOODEN CHALK TRAY */
+/* =====================================================
+   ANIMATED FIRE BORDER
+   ===================================================== */
+
+.jarvis-fire-layer {
+    position: absolute;
+    inset: -13px;
+
+    border-radius: 13px;
+    border: 9px solid transparent;
+
+    background:
+        linear-gradient(transparent, transparent) padding-box,
+        conic-gradient(
+            from 0deg,
+            #ff2a00,
+            #ff9d00,
+            #fff16b,
+            #ff3b00,
+            #ffae00,
+            #ff2600,
+            #ff2a00
+        ) border-box;
+
+    z-index: 1;
+    pointer-events: none;
+
+    filter:
+        drop-shadow(0 0 5px #ff4d00)
+        drop-shadow(0 0 11px #ff8000);
+
+    animation:
+        fireFlicker 0.7s infinite alternate,
+        fireRotation 5s linear infinite;
+}
+
+@keyframes fireFlicker {
+    0% {
+        opacity: 0.78;
+        filter: brightness(1)
+                drop-shadow(0 0 5px #ff4d00);
+    }
+
+    50% {
+        opacity: 1;
+        filter: brightness(1.5)
+                drop-shadow(0 0 13px #ff9d00);
+    }
+
+    100% {
+        opacity: 0.88;
+        filter: brightness(1.2)
+                drop-shadow(0 0 9px #ff3b00);
+    }
+}
+
+@keyframes fireRotation {
+    from {
+        background:
+            linear-gradient(transparent, transparent) padding-box,
+            conic-gradient(
+                from 0deg,
+                #ff2a00,
+                #ff9d00,
+                #fff16b,
+                #ff3b00,
+                #ffae00,
+                #ff2600
+            ) border-box;
+    }
+
+    to {
+        background:
+            linear-gradient(transparent, transparent) padding-box,
+            conic-gradient(
+                from 360deg,
+                #ff2a00,
+                #ff9d00,
+                #fff16b,
+                #ff3b00,
+                #ffae00,
+                #ff2600
+            ) border-box;
+    }
+}
+
+/* =====================================================
+   FIRE GLOW AROUND THE WOOD
+   ===================================================== */
 
 #jarvis-speech-panel::after {
     content: "";
     position: absolute;
-    left: -4%;
-    bottom: -10px;
-    width: 108%;
-    height: 6px;
 
-    background: linear-gradient(#e0ad70,#925528,#4c2917);
-    border-radius: 2px;
+    inset: -9px;
+    border-radius: 12px;
+
+    background:
+        radial-gradient(
+            ellipse at top,
+            rgba(255,115,0,0.65),
+            transparent 65%
+        ),
+        radial-gradient(
+            ellipse at bottom,
+            rgba(255,55,0,0.55),
+            transparent 65%
+        );
+
+    filter: blur(12px);
+    z-index: 0;
+    pointer-events: none;
+
+    animation: fireGlow 0.8s infinite alternate;
 }
 
-/* TRANSCRIPT */
+@keyframes fireGlow {
+    from {
+        opacity: 0.45;
+        transform: scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+/* =====================================================
+   WOODEN STAND
+   ===================================================== */
+
+#jarvis-speech-panel::before {
+    content: "";
+    position: absolute;
+
+    width: 65%;
+    height: 42px;
+
+    left: 17.5%;
+    bottom: -45px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #47220e,
+            #a36530,
+            #54270f
+        );
+
+    border: 3px solid #c18448;
+    border-radius: 4px;
+
+    box-shadow:
+        0 5px 10px rgba(0,0,0,0.6),
+        0 0 10px rgba(255,100,0,0.35);
+
+    z-index: -1;
+}
+
+/* =====================================================
+   CHALKBOARD TEXT AREA
+   ===================================================== */
+
+#jarvis-speech-text {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    width: 100%;
+    max-width: 100%;
+    max-height: 68px;
+
+    overflow: hidden;
+    box-sizing: border-box;
+
+    text-align: center;
+
+    font-family: "Segoe UI", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    line-height: 1.4;
+
+    color: #d8fff0;
+
+    text-shadow:
+        0 0 5px rgba(90,255,180,0.7),
+        0 0 10px rgba(90,255,180,0.25);
+}
+
+/* =====================================================
+   TRANSCRIPT LINES
+   ===================================================== */
+
+.jarvis-transcript-line {
+    display: block;
+
+    width: 100%;
+    max-width: 100%;
+
+    overflow-wrap: anywhere;
+    word-break: normal;
+
+    opacity: 1;
+    text-align: center;
+}
+
+/* BOARD APPEARANCE */
 
 #jarvis-speech-panel.visible {
     opacity: 1;
 }
 
-#jarvis-speech-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    overflow: hidden;
+/* =====================================================
+   FLYING FIRE SPARKS / CHINGARIYAN
+   ===================================================== */
 
-    max-height: 85px;
+.jarvis-spark {
+    position: absolute;
 
-    font-family: "Segoe UI", sans-serif;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.25px;
-    line-height: 1.3;
+    width: 4px;
+    height: 4px;
 
-    color: #e2f0df;
-    text-shadow: 0 0 5px rgba(210,240,215,0.25);
+    border-radius: 50%;
+
+    background: #fff5a0;
+
+    box-shadow:
+        0 0 5px #fff000,
+        0 0 10px #ff8c00,
+        0 0 18px #ff3c00;
+
+    z-index: 3;
+    pointer-events: none;
+
+    animation: sparkFly 1.2s ease-out forwards;
 }
 
-.jarvis-transcript-line {
-    width: 100%;
-    overflow-wrap: anywhere;
-    opacity: 1;
-    transition: none;
-    animation: none;
+@keyframes sparkFly {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+
+    70% {
+        opacity: 0.9;
+    }
+
+    100% {
+        opacity: 0;
+        transform:
+            translate(var(--spark-x), var(--spark-y))
+            scale(0.1);
+    }
 }
 
-/* SMALL SCREEN ADJUSTMENT */
+/* =====================================================
+   MOBILE GREENBOARD
+   ===================================================== */
 
 @media (max-width: 600px) {
+
     #jarvis-speech-panel {
         right: 8px;
         top: 68%;
-        width: 125px;
-        min-height: 95px;
-        max-height: 125px;
-        padding: 10px 7px;
-        border-width: 5px;
-    }
 
-    #jarvis-speech-panel::before {
-        bottom: -36px;
-        height: 40px;
+        width: 145px;
+        min-height: 110px;
+        max-height: 135px;
+
+        padding: 11px 8px;
+        border-width: 6px;
     }
 
     #jarvis-speech-text {
+        max-height: 65px;
         font-size: 10px;
-        line-height: 1.45;
+        line-height: 1.4;
+    }
+
+    .jarvis-fire-layer {
+        inset: -10px;
+        border-width: 7px;
+    }
+
+    .jarvis-spark {
+        width: 3px;
+        height: 3px;
     }
 }
+
+/* ACCESSIBILITY: REDUCE MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+    .jarvis-fire-layer,
+    #jarvis-speech-panel::after,
+    .jarvis-spark {
+        animation: none !important;
+    }
+}
+    
     
 </style>
 <script src="./config.js"></script>
@@ -586,7 +828,7 @@ function setSpeechTranscript(text) {
         lines.push(currentLine);
     }
 
-    const visibleLines = lines.slice(-4);
+    const visibleLines = lines.slice(-3);
 
     output.replaceChildren();
 
@@ -613,6 +855,118 @@ function hideSpeechTranscript() {
     if (panel) panel.classList.remove("visible");
 }
 
+
+/* =====================================================
+   JARVIS GREENBOARD — FIRE AND SPARK ENGINE
+   ===================================================== */
+
+function initializeJarvisFireBoard() {
+
+    const board = document.getElementById("jarvis-speech-panel");
+
+    if (!board) {
+        console.warn("JARVIS greenboard not found.");
+        return;
+    }
+
+    // Prevent duplicate animation layers
+    if (board.querySelector(".jarvis-fire-layer")) {
+        return;
+    }
+
+    // Create animated fire border
+    const fireLayer = document.createElement("div");
+
+    fireLayer.className = "jarvis-fire-layer";
+
+    board.appendChild(fireLayer);
+
+    // Create flying sparks
+    function createSpark() {
+
+        const spark = document.createElement("span");
+
+        spark.className = "jarvis-spark";
+
+        const width = board.offsetWidth;
+        const height = board.offsetHeight;
+
+        // Random position around the board's edges
+        const side = Math.floor(Math.random() * 4);
+
+        let x;
+        let y;
+
+        if (side === 0) {
+            x = Math.random() * width;
+            y = -7;
+        } else if (side === 1) {
+            x = width + 7;
+            y = Math.random() * height;
+        } else if (side === 2) {
+            x = Math.random() * width;
+            y = height + 7;
+        } else {
+            x = -7;
+            y = Math.random() * height;
+        }
+
+        spark.style.left = x + "px";
+        spark.style.top = y + "px";
+
+        spark.style.setProperty(
+            "--spark-x",
+            (Math.random() * 90 - 45) + "px"
+        );
+
+        spark.style.setProperty(
+            "--spark-y",
+            (-30 - Math.random() * 65) + "px"
+        );
+
+        const size = 2 + Math.random() * 3;
+
+        spark.style.width = size + "px";
+        spark.style.height = size + "px";
+
+        board.appendChild(spark);
+
+        setTimeout(() => {
+            spark.remove();
+        }, 1300);
+    }
+
+    // Generate sparks continuously
+    setInterval(() => {
+
+        if (document.hidden) return;
+
+        createSpark();
+
+        if (Math.random() > 0.55) {
+            createSpark();
+        }
+
+    }, 160);
+
+    console.log("JARVIS animated fireboard activated!");
+}
+
+// Initialize when the page is ready
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeJarvisFireBoard,
+        { once: true }
+    );
+
+} else {
+
+    initializeJarvisFireBoard();
+
+}    
+    
 function speak(text, isGreeting) {
     if (!("speechSynthesis" in window)) return;
 
