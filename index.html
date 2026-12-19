@@ -40,7 +40,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     top: 68%;
     transform: translateY(-50%) perspective(700px)
                rotateY(-4deg);
-
+    overflow: hidden;
     width: 150px;
     min-height: 105px;
     max-height: 140px;
@@ -122,11 +122,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     text-align: center;
     overflow: hidden;
 
+    max-height: 85px;
+
     font-family: "Segoe UI", sans-serif;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.35px;
-    line-height: 1.5;
+    letter-spacing: 0.25px;
+    line-height: 1.3;
 
     color: #e2f0df;
     text-shadow: 0 0 5px rgba(210,240,215,0.25);
@@ -584,7 +586,7 @@ function setSpeechTranscript(text) {
         lines.push(currentLine);
     }
 
-    const visibleLines = lines.slice(-5);
+    const visibleLines = lines.slice(-4);
 
     output.replaceChildren();
 
@@ -594,10 +596,10 @@ function setSpeechTranscript(text) {
         lineElement.className = "jarvis-transcript-line";
         lineElement.textContent = line;
 
-        const opacity = [0.35, 0.48, 0.65, 0.82, 1];
+        const opacity = [0.55, 0.75, 1];
 
         lineElement.style.opacity =
-            opacity[5 - visibleLines.length + index];
+            opacity[3 - visibleLines.length + index];
 
         output.appendChild(lineElement);
     });
