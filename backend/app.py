@@ -19,7 +19,7 @@ URL = "http://127.0.0.1:5000"
 
 # Keep the key variable in this file, as requested.
 # Do NOT commit a real API key to a public GitHub repository.
-API_KEY = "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"
+API_KEY = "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"
 client = Groq(api_key=API_KEY) if API_KEY and API_KEY != "PASTE_NEW_GROQ_API_KEY_HERE" else None
 
 
