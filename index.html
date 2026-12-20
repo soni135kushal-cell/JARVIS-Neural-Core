@@ -593,177 +593,6 @@ function fireWave(){
 }
 
 const TN=110;
-const trailPos=new Float32ss:'#4de1ff'},
-  {name:'MARK 85 GOLD',main:0xffb703,light:0xfff6d6,dark:0xc25e00,css:'#ffc94d'},
-  {name:'WAR MACHINE RED',main:0xff3b30,light:0xffe2df,dark:0x9a1008,css:'#ff6b60'},
-  {name:'FRIDAY GREEN',main:0x2bff88,light:0xe1fff0,dark:0x00863f,css:'#5dffa6'},
-  {name:'VIOLET',main:0xb15cff,light:0xf4e6ff,dark:0x5a1aa6,css:'#c58cff'}
-];
-const matMain=[],matLight=[],matDark=[];
-let themeIdx=0;
-const trailColor=new THREE.Color(0x19d3ff);
-function applyTheme(i){
-  themeIdx=((i%THEMES.length)+THEMES.length)%THEMES.length;
-  const t=THEMES[themeIdx];
-  matMain.forEach(m=>m.color.setHex(t.main));
-  matLight.forEach(m=>m.color.setHex(t.light));
-  matDark.forEach(m=>m.color.setHex(t.dark));
-  trailColor.setHex(t.main);
-  document.documentElement.style.setProperty('--c',t.css);
-  $('#theme').textContent=t.name;
-  fireWave();
-}
-
-
-// SMOOTH HAND-CONTROLLED BLUE TO GOLD TRANSITION
-const swipeBlueMain = new THREE.Color(THEMES[0].main);
-const swipeGoldMain = new THREE.Color(THEMES[1].main);
-
-const swipeBlueLight = new THREE.Color(THEMES[0].light);
-const swipeGoldLight = new THREE.Color(THEMES[1].light);
-
-const swipeBlueDark = new THREE.Color(THEMES[0].dark);
-const swipeGoldDark = new THREE.Color(THEMES[1].dark);
-
-const swipeBlueCSS = new THREE.Color(THEMES[0].css);
-const swipeGoldCSS = new THREE.Color(THEMES[1].css);
-
-const swipeMain = new THREE.Color();
-const swipeLight = new THREE.Color();
-const swipeDark = new THREE.Color();
-const swipeCSS = new THREE.Color();
-
-function applySwipeColor(progress) {
-    const t = clamp(progress, 0, 1);
-
-    swipeMain.copy(swipeBlueMain).lerp(swipeGoldMain, t);
-    swipeLight.copy(swipeBlueLight).lerp(swipeGoldLight, t);
-    swipeDark.copy(swipeBlueDark).lerp(swipeGoldDark, t);
-    swipeCSS.copy(swipeBlueCSS).lerp(swipeGoldCSS, t);
-
-    matMain.forEach(m => m.color.copy(swipeMain));
-    matLight.forEach(m => m.color.copy(swipeLight));
-    matDark.forEach(m => m.color.copy(swipeDark));
-
-    trailColor.copy(swipeMain);
-
-    document.documentElement.style.setProperty(
-        '--c',
-        swipeCSS.getStyle()
-    );
-
-    $('#theme').textContent =
-        t < 0.5 ? 'JARVIS BLUE' : 'MARK 85 GOLD';
-}
-
-
-/* ================= 4K SMOOTH CORE ================= */
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
-camera.position.z=8.4;
-const TAN=Math.tan(23*Math.PI/180);
-const HALF_H=TAN*8.4;
-
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,3));
-renderer.setSize(innerWidth,innerHeight);
-renderer.setClearColor(0x000000,0);
-$('#view').appendChild(renderer.domElement);
-
-function makeCircleTex(soft){
-  const c=document.createElement('canvas');c.width=192;c.height=192;
-  const g=c.getContext('2d');
-  const gr=g.createRadialGradient(96,96,0,96,96,96);
-  if(soft){
-    gr.addColorStop(0,'rgba(255,255,255,1)');
-    gr.addColorStop(0.22,'rgba(255,255,255,0.72)');
-    gr.addColorStop(0.55,'rgba(255,255,255,0.2)');
-    gr.addColorStop(1,'rgba(255,255,255,0)');
-  }else{
-    gr.addColorStop(0,'rgba(255,255,255,1)');
-    gr.addColorStop(0.6,'rgba(255,255,255,0.88)');
-    gr.addColorStop(1,'rgba(255,255,255,0)');
-  }
-  g.fillStyle=gr;g.fillRect(0,0,192,192);
-  const tex=new THREE.CanvasTexture(c);
-  tex.anisotropy=8;
-  return tex;
-}
-const dotTex=makeCircleTex(false);
-const glowTex=makeCircleTex(true);
-
-const core=new THREE.Group();
-scene.add(core);
-function bm(color,opacity,list,extra){
-  const m=new THREE.MeshBasicMaterial(Object.assign({color,transparent:true,opacity,blending:ADD,depthWrite:false},extra||{}));
-  list.push(m);return m;
-}
-
-const centre=new THREE.Mesh(new THREE.SphereGeometry(.34,96,96),bm(0xe4fcff,.98,matLight));
-const innerGlow=new THREE.Mesh(new THREE.SphereGeometry(.54,96,96),bm(0x19d3ff,.36,matMain));
-const outerHalo=new THREE.Mesh(new THREE.SphereGeometry(.86,96,96),bm(0x19d3ff,.14,matMain));
-const coreSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x19d3ff,transparent:true,opacity:.72,blending:ADD,depthWrite:false}));
-coreSprite.scale.set(3.8,3.8,1);matMain.push(coreSprite.material);
-
-const wireA=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,3),bm(0x19d3ff,.42,matMain,{wireframe:true}));
-const wireB=new THREE.Mesh(new THREE.DodecahedronGeometry(1.32,2),bm(0xe4fcff,.24,matLight,{wireframe:true}));
-const wireC=new THREE.Mesh(new THREE.OctahedronGeometry(.56,2),bm(0xe4fcff,.65,matLight,{wireframe:true}));
-core.add(centre,innerGlow,outerHalo,coreSprite,wireA,wireB,wireC);
-
-const gyro=[];
-[[1.15,0,0,.9,.014],[1.5,Math.PI/2,0,-1.2,.012],[1.85,Math.PI/3,Math.PI/4,1.5,.014],[2.2,-Math.PI/4,Math.PI/3,-.8,.011]].forEach(([r,rx,ry,sp,tube],i)=>{
-  const m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,32,220),bm(0x19d3ff,.9,i%2?matLight:matMain));
-  m.rotation.set(rx,ry,0);core.add(m);gyro.push({m,sp});
-});
-
-const flat=[];
-function addFlat(a,b,list,op,start,len,seg,speed){
-  const m=new THREE.Mesh(new THREE.RingGeometry(a,b,seg,3,start,len),bm(0x19d3ff,op,list,{side:THREE.DoubleSide}));
-  core.add(m);flat.push({m,speed});
-}
-addFlat(1.0,1.028,matLight,.92,0,TAU,240,.010);
-addFlat(1.62,1.73,matMain,.82,0,TAU*.3,140,-.016);
-addFlat(1.62,1.73,matMain,.82,TAU*.5,TAU*.3,140,-.016);
-addFlat(2.45,2.478,matMain,.75,0,TAU,260,.005);
-addFlat(2.6,2.71,matDark,.88,.3,TAU*.45,160,-.011);
-addFlat(3.16,3.18,matLight,.45,0,TAU,260,-.004);
-
-const tp=[];
-for(let i=0;i<144;i++){const a=i/144*TAU,r1=2.84,r2=i%12===0?3.12:(i%6===0?3.02:2.94);tp.push(Math.cos(a)*r1,Math.sin(a)*r1,0,Math.cos(a)*r2,Math.sin(a)*r2,0);}
-const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));
-const tm=new THREE.LineBasicMaterial({color:0x19d3ff,transparent:true,opacity:.68,blending:ADD});matMain.push(tm);
-const ticks=new THREE.LineSegments(tg,tm);core.add(ticks);
-
-const sp=[];
-for(let i=0;i<24;i++){const a=i/24*TAU;sp.push(Math.cos(a)*1.08,Math.sin(a)*1.08,0,Math.cos(a)*1.56,Math.sin(a)*1.56,0);}
-const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-const sm=new THREE.LineBasicMaterial({color:0xe4fcff,transparent:true,opacity:.48,blending:ADD});matLight.push(sm);
-const spokes=new THREE.LineSegments(sg,sm);core.add(spokes);
-
-const count=380;
-const pGeo=new THREE.BufferGeometry();
-const origin=new Float32Array(count*3),nowPos=new Float32Array(count*3),rayDir=new Float32Array(count*3);
-for(let i=0;i<count;i++){
-  const th=Math.random()*TAU,ph=Math.acos(2*Math.random()-1),rad=1.0+Math.random()*1.75;
-  const x=rad*Math.sin(ph)*Math.cos(th),y=rad*Math.sin(ph)*Math.sin(th),z=rad*Math.cos(ph);
-  origin[i*3]=nowPos[i*3]=x;origin[i*3+1]=nowPos[i*3+1]=y;origin[i*3+2]=nowPos[i*3+2]=z;
-  const mg=Math.hypot(x,y,z)||1;rayDir[i*3]=x/mg;rayDir[i*3+1]=y/mg;rayDir[i*3+2]=z/mg;
-}
-pGeo.setAttribute('position',new THREE.BufferAttribute(nowPos,3));
-const pm=new THREE.PointsMaterial({color:0xe4fcff,size:.085,map:dotTex,transparent:true,opacity:.92,blending:ADD,depthWrite:false});matLight.push(pm);
-const sparks=new THREE.Points(pGeo,pm);core.add(sparks);
-
-const waves=[];
-for(let i=0;i<3;i++){
-  const m=new THREE.Mesh(new THREE.RingGeometry(.94,1,200),bm(0x19d3ff,0,matMain,{side:THREE.DoubleSide}));
-  m.visible=false;scene.add(m);waves.push({m,life:0});
-}
-function fireWave(){
-  const w=waves.find(x=>x.life<=0)||waves[0];
-  w.life=1;w.m.visible=true;
-}
-
-const TN=110;
 const trailPos=new Float32Array(TN*3),trailCol=new Float32Array(TN*3),trailAge=new Float32Array(TN).fill(1e9);
 const trailGeo=new THREE.BufferGeometry();
 trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
@@ -1847,5 +1676,271 @@ addEventListener('pointerdown',()=>{
   if(!camActive)startHandLoop();
 },{passive:true});
 </script>
+
+<!-- =====================================
+     JARVIS FUTURISTIC HUD HTML
+===================================== -->
+
+<canvas id="jarvis-hud-canvas"></canvas>
+
+<div id="jarvis-hud">
+
+  <!-- LEFT NAVIGATION -->
+  <div class="hud-panel hud-left">
+    <div class="hud-title">J.A.R.V.I.S.</div>
+
+    <div class="hud-item">SYSTEM <span class="hud-value">ONLINE</span></div>
+    <div class="hud-item">AI CORE <span class="hud-value">ACTIVE</span></div>
+    <div class="hud-item">INTERFACE <span class="hud-value">3D</span></div>
+    <div class="hud-item">WEBGL <span class="hud-value" id="jh-webgl">CHECKING</span></div>
+
+    <button id="jh-toggle">HIDE HUD</button>
+    <button id="jh-fullscreen">FULLSCREEN</button>
+  </div>
+
+  <!-- RIGHT SYSTEM PANEL -->
+  <div class="hud-panel hud-right">
+    <div class="hud-title">SYSTEM MONITOR</div>
+
+    <div class="hud-item">TIME <span class="hud-value" id="jh-clock">--:--</span></div>
+    <div class="hud-item">DATE <span class="hud-value" id="jh-date">--</span></div>
+    <div class="hud-item">GRAPHICS <span class="hud-value" id="jh-graphics">--</span></div>
+    <div class="hud-item">DISPLAY <span class="hud-value" id="jh-resolution">--</span></div>
+    <div class="hud-item">MODE <span class="hud-value">NEURAL</span></div>
+  </div>
+
+  <!-- COMMAND CONSOLE -->
+  <div class="hud-console">
+    <input id="jh-command"
+      type="text"
+      placeholder="Enter a JARVIS command..." />
+    <button id="jh-send">SEND</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+</script>
+
+<script>
+  
+/* =========================================
+   JARVIS HOLOGRAPHIC WEBGL ENGINE
+   Separate scene - existing core untouched
+========================================= */
+
+(() => {
+  const canvas = document.getElementById("jarvis-hud-canvas");
+
+  if (!canvas || !window.THREE) {
+    console.warn("JARVIS HUD: Three.js not available.");
+    return;
+  }
+
+  if (!window.WebGLRenderingContext) {
+    console.warn("WebGL is not supported.");
+    return;
+  }
+
+  let renderer, scene, camera;
+  let animationId;
+  let rings = [];
+  let particles;
+
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(
+      60,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+
+    camera.position.z = 8;
+
+    // HOLOGRAPHIC ENERGY RINGS
+    for (let i = 0; i < 4; i++) {
+      const geometry = new THREE.TorusGeometry(
+        1.4 + i * 0.35,
+        0.008,
+        8,
+        120
+      );
+
+      const material = new THREE.MeshBasicMaterial({
+        color: i % 2 ? 0x087cff : 0x00eaff,
+        transparent: true,
+        opacity: 0.42
+      });
+
+      const ring = new THREE.Mesh(geometry, material);
+
+      ring.rotation.x = Math.PI / 2 + i * 0.25;
+      ring.rotation.y = i * 0.4;
+
+      scene.add(ring);
+      rings.push(ring);
+    }
+
+    // FLOATING PARTICLES
+    const count = 500;
+    const positions = new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 12;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 8;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 5;
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(positions, 3)
+    );
+
+    const particleMaterial = new THREE.PointsMaterial({
+      color: 0x00eaff,
+      size: 0.025,
+      transparent: true,
+      opacity: 0.65
+    });
+
+    particles = new THREE.Points(
+      particleGeometry,
+      particleMaterial
+    );
+
+    scene.add(particles);
+
+    function animate() {
+      animationId = requestAnimationFrame(animate);
+
+      rings.forEach((ring, i) => {
+        ring.rotation.z += 0.0015 * (i + 1);
+        ring.rotation.x += 0.0005;
+      });
+
+      particles.rotation.y += 0.0003;
+      particles.rotation.x += 0.0001;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    function resize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener("resize", resize);
+
+    document.getElementById("jh-webgl").textContent = "ACTIVE";
+
+    // Release animation resources if the page is unloaded.
+    window.addEventListener("pagehide", () => {
+      cancelAnimationFrame(animationId);
+      renderer.dispose();
+      particleGeometry.dispose();
+      particleMaterial.dispose();
+      rings.forEach(r => {
+        r.geometry.dispose();
+        r.material.dispose();
+      });
+    }, { once: true });
+
+  } catch (error) {
+    console.error("JARVIS WebGL HUD error:", error);
+    document.getElementById("jh-webgl").textContent = "UNAVAILABLE";
+  }
+})();
+</script> 
+
+<script>
+  
+/* =========================================
+   JARVIS HUD CONTROLS
+========================================= */
+
+(() => {
+  const hud = document.getElementById("jarvis-hud");
+
+  if (!hud) return;
+
+  // LIVE CLOCK
+  function updateClock() {
+    const now = new Date();
+
+    document.getElementById("jh-clock").textContent =
+      now.toLocaleTimeString();
+
+    document.getElementById("jh-date").textContent =
+      now.toLocaleDateString();
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // DISPLAY INFORMATION
+  document.getElementById("jh-resolution").textContent =
+    `${screen.width} × ${screen.height}`;
+
+  document.getElementById("jh-graphics").textContent =
+    window.devicePixelRatio + "x DPI";
+
+  // HIDE / SHOW HUD
+  document.getElementById("jh-toggle").addEventListener("click", () => {
+    hud.classList.toggle("hidden");
+
+    document.getElementById("jh-toggle").textContent =
+      hud.classList.contains("hidden") ? "SHOW HUD" : "HIDE HUD";
+  });
+
+  // FULLSCREEN
+  document.getElementById("jh-fullscreen").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
+
+  // COMMAND INPUT
+  function sendCommand() {
+    const input = document.getElementById("jh-command");
+    const command = input.value.trim();
+
+    if (!command) return;
+
+    // Sends an event for connection to your existing AI handler.
+    // It does not replace or bypass your current backend.
+    window.dispatchEvent(new CustomEvent("jarvis:command", {
+      detail: { command }
+    }));
+
+    input.value = "";
+    console.log("JARVIS HUD command:", command);
+  }
+
+  document.getElementById("jh-send")
+    .addEventListener("click", sendCommand);
+
+  document.getElementById("jh-command")
+    .addEventListener("keydown", event => {
+      if (event.key === "Enter") sendCommand();
+    });
+
+})();
+</script> 
 </body>
 </html>
