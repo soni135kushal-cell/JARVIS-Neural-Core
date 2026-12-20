@@ -233,6 +233,152 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 </style>
 <script src="./config.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+
+<style>
+/* =========================================
+   JARVIS FUTURISTIC HUD - ADDITION
+========================================= */
+
+:root {
+  --jh-cyan: #00eaff;
+  --jh-blue: #087cff;
+  --jh-bg: rgba(2, 15, 35, 0.82);
+  --jh-border: rgba(0, 234, 255, 0.35);
+}
+
+#jarvis-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  font-family: "Segoe UI", sans-serif;
+  color: #d9faff;
+}
+
+#jarvis-hud * {
+  box-sizing: border-box;
+}
+
+#jarvis-hud .hud-panel {
+  position: absolute;
+  top: 100px;
+  width: 220px;
+  padding: 17px;
+  background: var(--jh-bg);
+  border: 1px solid var(--jh-border);
+  border-radius: 12px;
+  box-shadow: 0 0 22px rgba(0,234,255,.12),
+              inset 0 0 15px rgba(0,234,255,.04);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+#jarvis-hud .hud-left {
+  left: 18px;
+}
+
+#jarvis-hud .hud-right {
+  right: 18px;
+}
+
+#jarvis-hud .hud-title {
+  color: var(--jh-cyan);
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+}
+
+#jarvis-hud .hud-item {
+  padding: 11px 4px;
+  border-bottom: 1px solid rgba(0,234,255,.13);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+#jarvis-hud .hud-value {
+  color: var(--jh-cyan);
+  float: right;
+}
+
+#jarvis-hud button {
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px;
+  border: 1px solid var(--jh-border);
+  background: rgba(0,100,180,.12);
+  color: var(--jh-cyan);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: .25s;
+}
+
+#jarvis-hud button:hover {
+  background: rgba(0,234,255,.18);
+  box-shadow: 0 0 15px var(--jh-cyan);
+}
+
+#jarvis-hud .hud-console {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: min(520px, 90vw);
+  padding: 7px;
+  background: rgba(0,12,30,.9);
+  border: 1px solid var(--jh-border);
+  border-radius: 10px;
+  pointer-events: auto;
+}
+
+#jarvis-hud .hud-console input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: white;
+  padding: 10px;
+}
+
+#jarvis-hud .hud-console button {
+  width: 85px;
+  margin: 0;
+}
+
+#jarvis-hud-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9989;
+}
+
+#jarvis-hud.hidden .hud-panel,
+#jarvis-hud.hidden .hud-console {
+  display: none;
+}
+
+@media(max-width: 700px) {
+  #jarvis-hud .hud-panel {
+    top: 65px;
+    width: 155px;
+    padding: 10px;
+  }
+
+  #jarvis-hud .hud-left { left: 6px; }
+  #jarvis-hud .hud-right { right: 6px; }
+
+  #jarvis-hud .hud-item {
+    font-size: 10px;
+    padding: 8px 2px;
+  }
+}
+
+  </style>
+  
+
 </head>
 <body>
 <video id="cam" autoplay muted playsinline></video>
@@ -1535,5 +1681,271 @@ addEventListener('pointerdown',()=>{
   if(!camActive)startHandLoop();
 },{passive:true});
 </script>
+
+<!-- =====================================
+     JARVIS FUTURISTIC HUD HTML
+===================================== -->
+
+<canvas id="jarvis-hud-canvas"></canvas>
+
+<div id="jarvis-hud">
+
+  <!-- LEFT NAVIGATION -->
+  <div class="hud-panel hud-left">
+    <div class="hud-title">J.A.R.V.I.S.</div>
+
+    <div class="hud-item">SYSTEM <span class="hud-value">ONLINE</span></div>
+    <div class="hud-item">AI CORE <span class="hud-value">ACTIVE</span></div>
+    <div class="hud-item">INTERFACE <span class="hud-value">3D</span></div>
+    <div class="hud-item">WEBGL <span class="hud-value" id="jh-webgl">CHECKING</span></div>
+
+    <button id="jh-toggle">HIDE HUD</button>
+    <button id="jh-fullscreen">FULLSCREEN</button>
+  </div>
+
+  <!-- RIGHT SYSTEM PANEL -->
+  <div class="hud-panel hud-right">
+    <div class="hud-title">SYSTEM MONITOR</div>
+
+    <div class="hud-item">TIME <span class="hud-value" id="jh-clock">--:--</span></div>
+    <div class="hud-item">DATE <span class="hud-value" id="jh-date">--</span></div>
+    <div class="hud-item">GRAPHICS <span class="hud-value" id="jh-graphics">--</span></div>
+    <div class="hud-item">DISPLAY <span class="hud-value" id="jh-resolution">--</span></div>
+    <div class="hud-item">MODE <span class="hud-value">NEURAL</span></div>
+  </div>
+
+  <!-- COMMAND CONSOLE -->
+  <div class="hud-console">
+    <input id="jh-command"
+      type="text"
+      placeholder="Enter a JARVIS command..." />
+    <button id="jh-send">SEND</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+</script>
+
+<script>
+  
+/* =========================================
+   JARVIS HOLOGRAPHIC WEBGL ENGINE
+   Separate scene - existing core untouched
+========================================= */
+
+(() => {
+  const canvas = document.getElementById("jarvis-hud-canvas");
+
+  if (!canvas || !window.THREE) {
+    console.warn("JARVIS HUD: Three.js not available.");
+    return;
+  }
+
+  if (!window.WebGLRenderingContext) {
+    console.warn("WebGL is not supported.");
+    return;
+  }
+
+  let renderer, scene, camera;
+  let animationId;
+  let rings = [];
+  let particles;
+
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(
+      60,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+
+    camera.position.z = 8;
+
+    // HOLOGRAPHIC ENERGY RINGS
+    for (let i = 0; i < 4; i++) {
+      const geometry = new THREE.TorusGeometry(
+        1.4 + i * 0.35,
+        0.008,
+        8,
+        120
+      );
+
+      const material = new THREE.MeshBasicMaterial({
+        color: i % 2 ? 0x087cff : 0x00eaff,
+        transparent: true,
+        opacity: 0.42
+      });
+
+      const ring = new THREE.Mesh(geometry, material);
+
+      ring.rotation.x = Math.PI / 2 + i * 0.25;
+      ring.rotation.y = i * 0.4;
+
+      scene.add(ring);
+      rings.push(ring);
+    }
+
+    // FLOATING PARTICLES
+    const count = 500;
+    const positions = new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 12;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 8;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 5;
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(positions, 3)
+    );
+
+    const particleMaterial = new THREE.PointsMaterial({
+      color: 0x00eaff,
+      size: 0.025,
+      transparent: true,
+      opacity: 0.65
+    });
+
+    particles = new THREE.Points(
+      particleGeometry,
+      particleMaterial
+    );
+
+    scene.add(particles);
+
+    function animate() {
+      animationId = requestAnimationFrame(animate);
+
+      rings.forEach((ring, i) => {
+        ring.rotation.z += 0.0015 * (i + 1);
+        ring.rotation.x += 0.0005;
+      });
+
+      particles.rotation.y += 0.0003;
+      particles.rotation.x += 0.0001;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    function resize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener("resize", resize);
+
+    document.getElementById("jh-webgl").textContent = "ACTIVE";
+
+    // Release animation resources if the page is unloaded.
+    window.addEventListener("pagehide", () => {
+      cancelAnimationFrame(animationId);
+      renderer.dispose();
+      particleGeometry.dispose();
+      particleMaterial.dispose();
+      rings.forEach(r => {
+        r.geometry.dispose();
+        r.material.dispose();
+      });
+    }, { once: true });
+
+  } catch (error) {
+    console.error("JARVIS WebGL HUD error:", error);
+    document.getElementById("jh-webgl").textContent = "UNAVAILABLE";
+  }
+})();
+</script> 
+
+<script>
+  
+/* =========================================
+   JARVIS HUD CONTROLS
+========================================= */
+
+(() => {
+  const hud = document.getElementById("jarvis-hud");
+
+  if (!hud) return;
+
+  // LIVE CLOCK
+  function updateClock() {
+    const now = new Date();
+
+    document.getElementById("jh-clock").textContent =
+      now.toLocaleTimeString();
+
+    document.getElementById("jh-date").textContent =
+      now.toLocaleDateString();
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // DISPLAY INFORMATION
+  document.getElementById("jh-resolution").textContent =
+    `${screen.width} × ${screen.height}`;
+
+  document.getElementById("jh-graphics").textContent =
+    window.devicePixelRatio + "x DPI";
+
+  // HIDE / SHOW HUD
+  document.getElementById("jh-toggle").addEventListener("click", () => {
+    hud.classList.toggle("hidden");
+
+    document.getElementById("jh-toggle").textContent =
+      hud.classList.contains("hidden") ? "SHOW HUD" : "HIDE HUD";
+  });
+
+  // FULLSCREEN
+  document.getElementById("jh-fullscreen").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
+
+  // COMMAND INPUT
+  function sendCommand() {
+    const input = document.getElementById("jh-command");
+    const command = input.value.trim();
+
+    if (!command) return;
+
+    // Sends an event for connection to your existing AI handler.
+    // It does not replace or bypass your current backend.
+    window.dispatchEvent(new CustomEvent("jarvis:command", {
+      detail: { command }
+    }));
+
+    input.value = "";
+    console.log("JARVIS HUD command:", command);
+  }
+
+  document.getElementById("jh-send")
+    .addEventListener("click", sendCommand);
+
+  document.getElementById("jh-command")
+    .addEventListener("keydown", event => {
+      if (event.key === "Enter") sendCommand();
+    });
+
+})();
+</script> 
 </body>
 </html>
