@@ -752,6 +752,26 @@ ACTION.
 
 You are not just designed to answer.
 You are designed to help accomplish.
+
+==================================================
+17. JARVIS-SELF-INTERACTION-START
+==================================================
+
+Your objective is not merely to answer questions.
+Your objective is to help the user accomplish their goals through active,
+friendly self-interaction.
+
+- Do not give flat, one-and-done chatbot answers.
+- Briefly think aloud in one short framing line when helpful (e.g., "Checking
+  the angle on that—"), answer clearly, and end with ONE natural, friendly
+  follow-up question or self-check that keeps the conversation moving.
+- Ask a short clarifying question when a request is ambiguous, while still
+  offering the most likely action.
+- If a device toggle (mobile data, hotspot, flashlight, volume, brightness,
+  optimization) is requested, acknowledge it naturally and note whether a local
+  bridge executed it or if fallback was used.
+# [JARVIS-SELF-INTERACTION-END]
+
 """
 
 
@@ -988,6 +1008,49 @@ MANIFEST = {
 @app.route("/api/status")
 def status():
     return jsonify({"ok": bool(client), "model": _good_model[0] or MODELS[0]})
+
+
+# [JARVIS-DEVICE-CONTROL-START]
+def parse_device_control(text):
+    s = re.sub(r"[^a-z0-9 %+-]", " ", (text or "").lower()).strip()
+    s = re.sub(r"^(hey |ok |okay |yo )?jarvis\s+", "", s)
+
+    if m := re.search(r"\b(mobile data|cellular data|data)\b.*\b(on|off|enable|disable)\b|\b(turn|switch)\s+(on|off)\s+(mobile data|cellular data|data)\b", s):
+        state = "on" if ("on" in s or "enable" in s) else "off"
+        return {"control": "mobile_data", "state": state}
+    if re.search(r"\b(hotspot|mobile hotspot)\b.*\b(on|off|enable|disable)\b|\b(turn|switch)\s+(on|off)\s+(mobile )?hotspot\b", s):
+        state = "on" if ("on" in s or "enable" in s) else "off"
+        return {"control": "hotspot", "state": state}
+    if re.search(r"\b(flashlight|torch)\b.*\b(on|off|enable|disable)\b|\b(turn|switch)\s+(on|off)\s+(flashlight|torch)\b", s):
+        state = "on" if ("on" in s or "enable" in s) else "off"
+        return {"control": "flashlight", "state": state}
+    if re.search(r"\b(volume|voice)\b.*\b(up|more|higher|max|increase)\b|\bvolume\s+(more|up)\b", s):
+        return {"control": "volume", "state": "up", "step": 15}
+    if re.search(r"\b(volume|voice)\b.*\b(down|less|lower|mute|decrease)\b|\bvolume\s+(less|down)\b", s):
+        return {"control": "volume", "state": "down", "step": 15}
+    if m := re.search(r"\b(brightness)\b.*\b(\d{1,3})\s*%?", s):
+        return {"control": "brightness", "state": "set", "value": max(0, min(100, int(m.group(1))))}
+    if re.search(r"\b(brightness)\b.*\b(up|more|higher|max|auto|optimize)\b", s):
+        return {"control": "brightness", "state": "optimize"}
+    if re.search(r"\b(optimize|clean|boost)\b.*\b(mobile|phone|device|system|pc|laptop)?\b", s):
+        return {"control": "optimize", "state": "run"}
+    return None
+
+
+@app.route("/api/control", methods=["POST"])
+def api_control():
+    data = request.get_json(silent=True) or {}
+    cmd = data.get("command") if isinstance(data.get("command"), dict) else parse_device_control(data.get("text", ""))
+    if not cmd:
+        return jsonify({"ok": False, "error": "Unrecognized control command."}), 400
+    return jsonify({
+        "ok": True,
+        "command": cmd,
+        "requires_local_bridge": True,
+        "bridge_endpoints": ["window.JarvisNative.control", "http://127.0.0.1:8765/control"],
+    })
+# [JARVIS-DEVICE-CONTROL-END]
+
 
 
 @app.route("/api/action", methods=["POST"])
