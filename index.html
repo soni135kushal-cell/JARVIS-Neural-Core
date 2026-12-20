@@ -302,49 +302,6 @@ function applyTheme(i){
   fireWave();
 }
 
-
-// SMOOTH HAND-CONTROLLED BLUE TO GOLD TRANSITION
-const swipeBlueMain = new THREE.Color(THEMES[0].main);
-const swipeGoldMain = new THREE.Color(THEMES[1].main);
-
-const swipeBlueLight = new THREE.Color(THEMES[0].light);
-const swipeGoldLight = new THREE.Color(THEMES[1].light);
-
-const swipeBlueDark = new THREE.Color(THEMES[0].dark);
-const swipeGoldDark = new THREE.Color(THEMES[1].dark);
-
-const swipeBlueCSS = new THREE.Color(THEMES[0].css);
-const swipeGoldCSS = new THREE.Color(THEMES[1].css);
-
-const swipeMain = new THREE.Color();
-const swipeLight = new THREE.Color();
-const swipeDark = new THREE.Color();
-const swipeCSS = new THREE.Color();
-
-function applySwipeColor(progress) {
-    const t = clamp(progress, 0, 1);
-
-    swipeMain.copy(swipeBlueMain).lerp(swipeGoldMain, t);
-    swipeLight.copy(swipeBlueLight).lerp(swipeGoldLight, t);
-    swipeDark.copy(swipeBlueDark).lerp(swipeGoldDark, t);
-    swipeCSS.copy(swipeBlueCSS).lerp(swipeGoldCSS, t);
-
-    matMain.forEach(m => m.color.copy(swipeMain));
-    matLight.forEach(m => m.color.copy(swipeLight));
-    matDark.forEach(m => m.color.copy(swipeDark));
-
-    trailColor.copy(swipeMain);
-
-    document.documentElement.style.setProperty(
-        '--c',
-        swipeCSS.getStyle()
-    );
-
-    $('#theme').textContent =
-        t < 0.5 ? 'JARVIS BLUE' : 'MARK 85 GOLD';
-}
-
-
 /* ================= 4K SMOOTH CORE ================= */
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,100);
@@ -588,7 +545,7 @@ const TIPS=[
   'SAY: OPEN SPOTIFY AND PLAY BELIEVER',
   'SAY: OPEN ANY APP ON YOUR PHONE',
   '1 FINGER: AIR DRAW | PINCH: SHATTER',
-  'OPEN PALM: ZOOM | SWIPE: THEME',
+  'OPEN PALM: ZOOM | CHUTKI: THEME',
   'FIST: PULSE WAVE | WRIST: ROLL CORE'
 ];
 let tipI=0;
@@ -1127,7 +1084,6 @@ function handleCommand(raw){
   // [JARVIS-CONTROL-COMMANDS-END]
 
   // Open Spotify and play specific music / song
-  
   if(m=s.match(/^(?:open\s+spotify(?:\s+and)?\s+)?play\s+(.+?)(?:\s+on\s+spotify)?$/)){
     const song=m[1].replace(/\bsong\b|\bmusic\b/gi,'').trim()||m[1];
     const webUrl='https://open.spotify.com/search/'+encodeURIComponent(song);
@@ -1431,47 +1387,11 @@ async function startHandLoop(){
 
     let previousPinch=false,lastTap=0,swipeX=null,swipeT=0,themeCool=0,fistCool=0,peaceCool=0;
 
-    // FINGER SNAP COLOR CONTROL
-let snapPinched = false;
-let lastSnapTime = 0;
+    // EXISTING HAND TRACKING FUNCTION
+    hands.onResults(results => {
+      const lm = results.multiHandLandmarks && results.multiHandLandmarks[0];
 
-function detectFingerSnap(lm) {
-    const now = performance.now();
-
-    const distance = Math.hypot(
-        lm[4].x - lm[12].x,
-        lm[4].y - lm[12].y
-    );
-
-    const palmSize = Math.hypot(
-        lm[0].x - lm[9].x,
-        lm[0].y - lm[9].y
-    );
-
-    if (palmSize === 0) return;
-
-    const pinchDistance = distance / palmSize;
-
-    if (pinchDistance < 0.22) {
-        snapPinched = true;
-    }
-
-    if (
-        snapPinched &&
-        pinchDistance > 0.42 &&
-        now - lastSnapTime > 700
-    ) {
-        snapPinched = false;
-        lastSnapTime = now;
-        applyTheme(themeIdx + 1);
-    }
-}
-
-// EXISTING HAND TRACKING FUNCTION
-hands.onResults(results => {
-    const lm = results.multiHandLandmarks && results.multiHandLandmarks[0];
-
-    if (!lm) {
+      if (!lm) {
         cursor.style.display = 'none';
         handVisible = false;
         drawing = false;
@@ -1484,19 +1404,16 @@ hands.onResults(results => {
         rotZT = 0;
 
         return;
-    }
+      }
 
-    detectFingerSnap(lm);
+      handVisible = true;
 
-    handVisible = true;
+      cx = (1 - lm[8].x) * innerWidth;
+      cy = lm[8].y * innerHeight;
 
-    cx = (1 - lm[8].x) * innerWidth;
-    cy = lm[8].y * innerHeight;
-
-    cursor.style.display = 'block';
-    cursor.style.left = cx + 'px';
-    cursor.style.top = cy + 'px';
-
+      cursor.style.display = 'block';
+      cursor.style.left = cx + 'px';
+      cursor.style.top = cy + 'px';
 
       const palm=d2(lm,9,0)||.1;
       const spread=[4,8,12,16,20].reduce((s,i)=>s+d2(lm,i,0),0)/(5*palm);
@@ -1512,7 +1429,6 @@ hands.onResults(results => {
       cursor.classList.toggle('pinch',pinch);
       cursor.classList.toggle('draw',draw);
       drawing=draw;
-
 
       if(draw){
         const wx=(cx/innerWidth*2-1)*TAN_T*innerWidth/innerHeight;
@@ -1548,11 +1464,6 @@ hands.onResults(results => {
         flash('PULSE WAVE',1200);
       }
 
-      // OPEN PALM: CONTINUOUS HAND-CONTROLLED COLOR TRANSITION
-if(spread > 2.0) {
-    applySwipeColor(lm[9].x);
-}
-
       // Pinch toggle shatter/reform, or open palm spread zoom
       if(pinch){
         if(!previousPinch&&Date.now()-lastTap>650){
@@ -1580,6 +1491,76 @@ if(spread > 2.0) {
   }
 }
 
+/* ================= CHUTKI (FINGER SNAP) AUDIO DETECTOR ================= */
+let snapAudioCtx = null, snapStream = null, snapTimer = null;
+let snapArmed = false, lastSnapSoundAt = 0, prevHighEnergy = 0;
+
+async function startSnapAudioDetector() {
+  if (snapAudioCtx) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+
+  try {
+    snapStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: false
+      },
+      video: false
+    });
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    snapAudioCtx = new AudioCtx();
+    if (snapAudioCtx.state === 'suspended') await snapAudioCtx.resume();
+
+    const source = snapAudioCtx.createMediaStreamSource(snapStream);
+    const analyser = snapAudioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.25;
+    source.connect(analyser);
+
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    const nyquist = snapAudioCtx.sampleRate / 2;
+    const binHz = nyquist / analyser.frequencyBinCount;
+
+    const avgBand = (minHz, maxHz) => {
+      const i0 = Math.max(0, Math.floor(minHz / binHz));
+      const i1 = Math.min(freqData.length - 1, Math.ceil(maxHz / binHz));
+      let sum = 0, n = 0;
+      for (let i = i0; i <= i1; i++) { sum += freqData[i]; n++; }
+      return n ? sum / n : 0;
+    };
+
+    snapTimer = setInterval(() => {
+      if (speaking || performance.now() < ignoreUntil) {
+        snapArmed = false;
+        return;
+      }
+
+      analyser.getByteFrequencyData(freqData);
+      const low = avgBand(80, 700);
+      const snapBand = avgBand(2200, 7500);
+      const now = performance.now();
+
+      const isSharpRise = snapBand - prevHighEnergy > 42;
+      const isSnapRatio = snapBand > 95 && snapBand > low * 1.45;
+
+      if (isSharpRise && isSnapRatio) {
+        snapArmed = true;
+      } else if (snapArmed && snapBand < 75 && now - lastSnapSoundAt > 550) {
+        snapArmed = false;
+        lastSnapSoundAt = now;
+        applyTheme(themeIdx + 1);
+        flash('CHUTKI THEME', 1100);
+      }
+
+      prevHighEnergy = snapBand;
+    }, 25);
+  } catch (err) {
+    console.warn('Snap audio detector unavailable:', err);
+  }
+}
+
 /* ================= AUTO-ACTIVATE ON LOAD ================= */
 startVoiceLoop();
 startHandLoop();
@@ -1592,6 +1573,7 @@ addEventListener('pointerdown',()=>{
   }
   if(!recActive)startVoiceLoop();
   if(!camActive)startHandLoop();
+  startSnapAudioDetector();
 },{passive:true});
 </script>
 </body>
