@@ -31,55 +31,354 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
 #cursor{position:fixed;width:28px;height:28px;border:2px solid var(--c);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;box-shadow:0 0 16px var(--c);transition:width .1s,height .1s}
 #cursor:before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c)}
 
-/* =====================================================
+
+
+                    /* =====================================================
    JARVIS ANIMATED FIERY GREEN CHALKBOARD
    ===================================================== */
-#jarvis-speech-panel{position:fixed;right:20px;top:68%;transform:translateY(-50%) perspective(750px) rotateY(-5deg);width:min(320px,34vw);aspect-ratio:16/10.2;z-index:9999;pointer-events:none;opacity:0;transition:opacity .45s ease;filter:drop-shadow(0 18px 26px rgba(0,0,0,.9)) drop-shadow(0 0 18px rgba(255,110,20,.28))}
-#jarvis-speech-panel.visible{opacity:1}
-#wood-frame{position:relative;width:100%;height:100%;padding:clamp(8px,1.4vw,15px);border-radius:3px;background-color:#4a2813;background-image:linear-gradient(180deg,rgba(255,168,76,.35) 0%,rgba(255,120,30,.08) 12%,transparent 35%,rgba(20,8,2,.55) 100%),repeating-linear-gradient(90deg,rgba(28,12,4,.14) 0,rgba(28,12,4,.14) 2px,transparent 2px,transparent 7px,rgba(95,52,24,.15) 7px,rgba(95,52,24,.15) 11px),linear-gradient(135deg,#69391b 0%,#482410 48%,#361909 100%);box-shadow:inset 0 2px 3px rgba(255,195,115,.45),inset 0 -3px 6px rgba(15,6,2,.85),inset 3px 0 5px rgba(255,150,65,.25),inset -3px 0 5px rgba(255,150,65,.25),0 0 16px rgba(255,110,20,.38);border:1px solid #2b1306}
-#wood-frame::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(45deg,transparent 49.4%,rgba(18,7,2,.65) 49.8%,rgba(255,175,95,.2) 50.3%,transparent 50.7%) top left/18px 18px no-repeat,linear-gradient(-45deg,transparent 49.4%,rgba(18,7,2,.65) 49.8%,rgba(255,175,95,.2) 50.3%,transparent 50.7%) top right/18px 18px no-repeat,linear-gradient(-45deg,transparent 49.4%,rgba(18,7,2,.65) 49.8%,rgba(255,175,95,.2) 50.3%,transparent 50.7%) bottom left/18px 18px no-repeat,linear-gradient(45deg,transparent 49.4%,rgba(18,7,2,.65) 49.8%,rgba(255,175,95,.2) 50.3%,transparent 50.7%) bottom right/18px 18px no-repeat;z-index:4}
-#chalkboard-inner{position:relative;width:100%;height:100%;background-color:#1f332c;border-radius:2px;overflow:hidden;box-shadow:inset 0 6px 16px rgba(0,0,0,.85),inset 0 0 34px rgba(10,20,16,.8),0 1px 0 rgba(255,185,105,.35);border:2px solid #16221d}
-#chalk-texture-layer{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 48%,rgba(64,120,96,.36) 0%,rgba(24,62,46,.18) 58%,rgba(10,24,18,.7) 100%),radial-gradient(circle at 30% 40%,rgba(210,225,218,.05) 0%,transparent 42%),radial-gradient(circle at 70% 62%,rgba(210,225,218,.04) 0%,transparent 38%);z-index:1}
-#chalk-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-#chalk-fire-rim{position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 10px 20px -8px rgba(255,130,35,.35),inset 0 -8px 18px -8px rgba(255,115,25,.25),inset 10px 0 18px -8px rgba(255,125,30,.28),inset -10px 0 18px -8px rgba(255,125,30,.28);transition:opacity .1s ease}
-#jarvis-speech-text{position:relative;z-index:4;width:100%;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;font-family:"Segoe UI",sans-serif;font-size:11px;font-weight:700;letter-spacing:.35px;line-height:1.35;color:#d8fff0;text-shadow:0 0 6px rgba(90,255,180,.65),0 1px 3px rgba(0,0,0,.9);overflow:hidden}
-.jarvis-transcript-line{display:block;width:100%;max-width:100%;overflow-wrap:anywhere;word-break:normal;text-align:center}
-#chalk-ledge{position:absolute;bottom:-7px;left:-2%;width:104%;height:11px;border-radius:2px 2px 4px 4px;background:linear-gradient(180deg,#8c522b 0%,#663719 35%,#42200c 75%,#241004 100%);box-shadow:0 6px 12px rgba(0,0,0,.85),inset 0 1px 2px rgba(255,200,125,.55);border:1px solid #261105;z-index:6}
-#ledge-chalk{position:absolute;top:-2px;left:26%;width:22px;height:3px;border-radius:2px;background:linear-gradient(90deg,#dcdad3,#f4f2ec 60%,#c8c5bc);box-shadow:0 2px 3px rgba(0,0,0,.7);transform:rotate(-1.5deg);opacity:.85}
-#board-fire-canvas{position:absolute;inset:-38px -18px -14px -18px;width:calc(100% + 36px);height:calc(100% + 52px);z-index:10;pointer-events:none}
-@media (max-width:600px){
-  #jarvis-speech-panel{right:8px;top:68%;width:162px;transform:translateY(-50%) perspective(600px) rotateY(-3deg)}
-  #jarvis-speech-text{font-size:9.5px;padding:7px 8px}
+
+#jarvis-speech-panel {
+    position: fixed;
+    right: 20px;
+    top: 68%;
+    transform: translateY(-50%) perspective(750px) rotateY(-5deg);
+    width: min(320px, 34vw);
+    aspect-ratio: 16 / 10.2;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.9))
+            drop-shadow(0 0 18px rgba(255, 110, 20, 0.28));
 }
+
+#jarvis-speech-panel.visible {
+    opacity: 1;
+}
+
+#wood-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: clamp(8px, 1.4vw, 15px);
+    border-radius: 3px;
+    background-color: #4a2813;
+    background-image:
+        linear-gradient(180deg, rgba(255, 168, 76, 0.35) 0%, rgba(255, 120, 30, 0.08) 12%, transparent 35%, rgba(20, 8, 2, 0.55) 100%),
+        repeating-linear-gradient(
+            90deg,
+            rgba(28, 12, 4, 0.14) 0px,
+            rgba(28, 12, 4, 0.14) 2px,
+            transparent 2px,
+            transparent 7px,
+            rgba(95, 52, 24, 0.15) 7px,
+            rgba(95, 52, 24, 0.15) 11px
+        ),
+        linear-gradient(135deg, #69391b 0%, #482410 48%, #361909 100%);
+    box-shadow:
+        inset 0 2px 3px rgba(255, 195, 115, 0.45),
+        inset 0 -3px 6px rgba(15, 6, 2, 0.85),
+        inset 3px 0 5px rgba(255, 150, 65, 0.25),
+        inset -3px 0 5px rgba(255, 150, 65, 0.25),
+        0 0 16px rgba(255, 110, 20, 0.38);
+    border: 1px solid #2b1306;
+}
+
+#wood-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(45deg, transparent 49.4%, rgba(18, 7, 2, 0.65) 49.8%, rgba(255, 175, 95, 0.2) 50.3%, transparent 50.7%) top left / 18px 18px no-repeat,
+        linear-gradient(-45deg, transparent 49.4%, rgba(18, 7, 2, 0.65) 49.8%, rgba(255, 175, 95, 0.2) 50.3%, transparent 50.7%) top right / 18px 18px no-repeat,
+        linear-gradient(-45deg, transparent 49.4%, rgba(18, 7, 2, 0.65) 49.8%, rgba(255, 175, 95, 0.2) 50.3%, transparent 50.7%) bottom left / 18px 18px no-repeat,
+        linear-gradient(45deg, transparent 49.4%, rgba(18, 7, 2, 0.65) 49.8%, rgba(255, 175, 95, 0.2) 50.3%, transparent 50.7%) bottom right / 18px 18px no-repeat;
+    z-index: 4;
+}
+
+#chalkboard-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: #1f332c;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow:
+        inset 0 6px 16px rgba(0, 0, 0, 0.85),
+        inset 0 0 34px rgba(10, 20, 16, 0.8),
+        0 1px 0 rgba(255, 185, 105, 0.35);
+    border: 2px solid #16221d;
+}
+
+#chalk-texture-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 52% 48%, rgba(64, 120, 96, 0.36) 0%, rgba(24, 62, 46, 0.18) 58%, rgba(10, 24, 18, 0.7) 100%),
+        radial-gradient(circle at 30% 40%, rgba(210, 225, 218, 0.05) 0%, transparent 42%),
+        radial-gradient(circle at 70% 62%, rgba(210, 225, 218, 0.04) 0%, transparent 38%);
+    z-index: 1;
+}
+
+#chalk-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+}
+
+#chalk-fire-rim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    box-shadow:
+        inset 0 10px 20px -8px rgba(255, 130, 35, 0.35),
+        inset 0 -8px 18px -8px rgba(255, 115, 25, 0.25),
+        inset 10px 0 18px -8px rgba(255, 125, 30, 0.28),
+        inset -10px 0 18px -8px rgba(255, 125, 30, 0.28);
+    transition: opacity 0.1s ease;
+}
+
+#jarvis-speech-text {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    text-align: center;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    line-height: 1.35;
+    color: #d8fff0;
+    text-shadow:
+        0 0 6px rgba(90, 255, 180, 0.65),
+        0 1px 3px rgba(0, 0, 0, 0.9);
+    overflow: hidden;
+}
+
+.jarvis-transcript-line {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-align: center;
+}
+
+#chalk-ledge {
+    position: absolute;
+    bottom: -7px;
+    left: -2%;
+    width: 104%;
+    height: 11px;
+    border-radius: 2px 2px 4px 4px;
+    background: linear-gradient(180deg, #8c522b 0%, #663719 35%, #42200c 75%, #241004 100%);
+    box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 2px rgba(255, 200, 125, 0.55);
+    border: 1px solid #261105;
+    z-index: 6;
+}
+
+#ledge-chalk {
+    position: absolute;
+    top: -2px;
+    left: 26%;
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #dcdad3, #f4f2ec 60%, #c8c5bc);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+    transform: rotate(-1.5deg);
+    opacity: 0.85;
+}
+
+#board-fire-canvas {
+    position: absolute;
+    inset: -38px -18px -14px -18px;
+    width: calc(100% + 36px);
+    height: calc(100% + 52px);
+    z-index: 10;
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    #jarvis-speech-panel {
+        right: 8px;
+        top: 68%;
+        width: 162px;
+        transform: translateY(-50%) perspective(600px) rotateY(-3deg);
+    }
+
+    #jarvis-speech-text {
+        font-size: 9.5px;
+        padding: 7px 8px;
+    }
+}
+
+    
 </style>
 <script src="./config.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+
 <style>
 /* =========================================
    JARVIS FUTURISTIC HUD - ADDITION
 ========================================= */
-:root{--jh-cyan:#00eaff;--jh-blue:#087cff;--jh-bg:rgba(2,15,35,.82);--jh-border:rgba(0,234,255,.35)}
-#jarvis-hud{position:fixed;inset:0;z-index:9990;pointer-events:none;font-family:"Segoe UI",sans-serif;color:#d9faff}
-#jarvis-hud *{box-sizing:border-box}
-#jarvis-hud .hud-panel{position:absolute;top:100px;width:220px;padding:17px;background:var(--jh-bg);border:1px solid var(--jh-border);border-radius:12px;box-shadow:0 0 22px rgba(0,234,255,.12),inset 0 0 15px rgba(0,234,255,.04);backdrop-filter:blur(12px);pointer-events:auto}
-#jarvis-hud .hud-left{left:18px}
-#jarvis-hud .hud-right{right:18px}
-#jarvis-hud .hud-title{color:var(--jh-cyan);font-size:12px;letter-spacing:3px;margin-bottom:16px}
-#jarvis-hud .hud-item{padding:11px 4px;border-bottom:1px solid rgba(0,234,255,.13);font-size:12px;letter-spacing:1px}
-#jarvis-hud .hud-value{color:var(--jh-cyan);float:right}
-#jarvis-hud button{width:100%;margin-top:9px;padding:10px;border:1px solid var(--jh-border);background:rgba(0,100,180,.12);color:var(--jh-cyan);cursor:pointer;border-radius:6px;transition:.25s}
-#jarvis-hud button:hover{background:rgba(0,234,255,.18);box-shadow:0 0 15px var(--jh-cyan)}
-#jarvis-hud .hud-console{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);display:flex;width:min(520px,90vw);padding:7px;background:rgba(0,12,30,.9);border:1px solid var(--jh-border);border-radius:10px;pointer-events:auto}
-#jarvis-hud .hud-console input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;padding:10px}
-#jarvis-hud .hud-console button{width:85px;margin:0}
-#jarvis-hud-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9989}
-#jarvis-hud.hidden .hud-panel,#jarvis-hud.hidden .hud-console{display:none}
-@media(max-width:700px){
-  #jarvis-hud .hud-panel{top:65px;width:155px;padding:10px}
-  #jarvis-hud .hud-left{left:6px}#jarvis-hud .hud-right{right:6px}
-  #jarvis-hud .hud-item{font-size:10px;padding:8px 2px}
+
+:root {
+  --jh-cyan: #00eaff;
+  --jh-blue: #087cff;
+  --jh-bg: rgba(2, 15, 35, 0.82);
+  --jh-border: rgba(0, 234, 255, 0.35);
 }
-</style>
+
+#jarvis-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  font-family: "Segoe UI", sans-serif;
+  color: #d9faff;
+}
+
+#jarvis-hud * {
+  box-sizing: border-box;
+}
+
+#jarvis-hud .hud-panel {
+  position: absolute;
+  top: 100px;
+  width: 220px;
+  padding: 17px;
+  background: var(--jh-bg);
+  border: 1px solid var(--jh-border);
+  border-radius: 12px;
+  box-shadow: 0 0 22px rgba(0,234,255,.12),
+              inset 0 0 15px rgba(0,234,255,.04);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+#jarvis-hud .hud-left {
+  left: 18px;
+}
+
+#jarvis-hud .hud-right {
+  right: 18px;
+}
+
+#jarvis-hud .hud-title {
+  color: var(--jh-cyan);
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+}
+
+#jarvis-hud .hud-item {
+  padding: 11px 4px;
+  border-bottom: 1px solid rgba(0,234,255,.13);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+#jarvis-hud .hud-value {
+  color: var(--jh-cyan);
+  float: right;
+}
+
+#jarvis-hud button {
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px;
+  border: 1px solid var(--jh-border);
+  background: rgba(0,100,180,.12);
+  color: var(--jh-cyan);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: .25s;
+}
+
+#jarvis-hud button:hover {
+  background: rgba(0,234,255,.18);
+  box-shadow: 0 0 15px var(--jh-cyan);
+}
+
+#jarvis-hud .hud-console {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: min(520px, 90vw);
+  padding: 7px;
+  background: rgba(0,12,30,.9);
+  border: 1px solid var(--jh-border);
+  border-radius: 10px;
+  pointer-events: auto;
+}
+
+#jarvis-hud .hud-console input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: white;
+  padding: 10px;
+}
+
+#jarvis-hud .hud-console button {
+  width: 85px;
+  margin: 0;
+}
+
+#jarvis-hud-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9989;
+}
+
+#jarvis-hud.hidden .hud-panel,
+#jarvis-hud.hidden .hud-console {
+  display: none;
+}
+
+@media(max-width: 700px) {
+  #jarvis-hud .hud-panel {
+    top: 65px;
+    width: 155px;
+    padding: 10px;
+  }
+
+  #jarvis-hud .hud-left { left: 6px; }
+  #jarvis-hud .hud-right { right: 6px; }
+
+  #jarvis-hud .hud-item {
+    font-size: 10px;
+    padding: 8px 2px;
+  }
+}
+
+  </style>
+  
+
 </head>
 <body>
 <video id="cam" autoplay muted playsinline></video>
@@ -97,28 +396,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
   <div id="tip"></div>
  </div>
 </div>
-
-<canvas id="jarvis-hud-canvas"></canvas>
-<div id="jarvis-hud" class="hidden">
-  <div class="hud-panel hud-left">
-    <div class="hud-title">CONTROLS</div>
-    <div class="hud-item">VOICE <span class="hud-value" id="hud-mic">AUTO</span></div>
-    <div class="hud-item">HANDS <span class="hud-value" id="hud-cam">AUTO</span></div>
-    <button type="button" id="hud-theme-btn">NEXT THEME</button>
-    <button type="button" id="hud-stop-btn">STOP SPEECH</button>
-  </div>
-  <div class="hud-panel hud-right">
-    <div class="hud-title">CORE</div>
-    <div class="hud-item">SHATTER <span class="hud-value" id="hud-explode">0</span></div>
-    <div class="hud-item">ZOOM <span class="hud-value" id="hud-zoom">1.0</span></div>
-    <button type="button" id="hud-reset-btn">REFORM CORE</button>
-  </div>
-  <form class="hud-console" id="hud-form">
-    <input id="hud-input" type="text" placeholder="Enter command or question...">
-    <button type="submit">SEND</button>
-  </form>
-</div>
-
+ 
 <!-- JARVIS ANIMATED FIERY GREEN CHALKBOARD -->
 <div id="jarvis-speech-panel" aria-live="polite">
     <div id="wood-frame">
@@ -134,6 +412,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02060d;col
     </div>
     <canvas id="board-fire-canvas"></canvas>
 </div>
+
 
 <div id="cursor"></div>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
@@ -169,33 +448,48 @@ function applyTheme(i){
   fireWave();
 }
 
+
 // SMOOTH HAND-CONTROLLED BLUE TO GOLD TRANSITION
 const swipeBlueMain = new THREE.Color(THEMES[0].main);
 const swipeGoldMain = new THREE.Color(THEMES[1].main);
+
 const swipeBlueLight = new THREE.Color(THEMES[0].light);
 const swipeGoldLight = new THREE.Color(THEMES[1].light);
+
 const swipeBlueDark = new THREE.Color(THEMES[0].dark);
 const swipeGoldDark = new THREE.Color(THEMES[1].dark);
+
 const swipeBlueCSS = new THREE.Color(THEMES[0].css);
 const swipeGoldCSS = new THREE.Color(THEMES[1].css);
+
 const swipeMain = new THREE.Color();
 const swipeLight = new THREE.Color();
 const swipeDark = new THREE.Color();
 const swipeCSS = new THREE.Color();
 
 function applySwipeColor(progress) {
-  const t = clamp(progress, 0, 1);
-  swipeMain.copy(swipeBlueMain).lerp(swipeGoldMain, t);
-  swipeLight.copy(swipeBlueLight).lerp(swipeGoldLight, t);
-  swipeDark.copy(swipeBlueDark).lerp(swipeGoldDark, t);
-  swipeCSS.copy(swipeBlueCSS).lerp(swipeGoldCSS, t);
-  matMain.forEach(m => m.color.copy(swipeMain));
-  matLight.forEach(m => m.color.copy(swipeLight));
-  matDark.forEach(m => m.color.copy(swipeDark));
-  trailColor.copy(swipeMain);
-  document.documentElement.style.setProperty('--c', swipeCSS.getStyle());
-  $('#theme').textContent = t < 0.5 ? 'JARVIS BLUE' : 'MARK 85 GOLD';
+    const t = clamp(progress, 0, 1);
+
+    swipeMain.copy(swipeBlueMain).lerp(swipeGoldMain, t);
+    swipeLight.copy(swipeBlueLight).lerp(swipeGoldLight, t);
+    swipeDark.copy(swipeBlueDark).lerp(swipeGoldDark, t);
+    swipeCSS.copy(swipeBlueCSS).lerp(swipeGoldCSS, t);
+
+    matMain.forEach(m => m.color.copy(swipeMain));
+    matLight.forEach(m => m.color.copy(swipeLight));
+    matDark.forEach(m => m.color.copy(swipeDark));
+
+    trailColor.copy(swipeMain);
+
+    document.documentElement.style.setProperty(
+        '--c',
+        swipeCSS.getStyle()
+    );
+
+    $('#theme').textContent =
+        t < 0.5 ? 'JARVIS BLUE' : 'MARK 85 GOLD';
 }
+
 
 /* ================= 4K SMOOTH CORE ================= */
 const scene=new THREE.Scene();
@@ -304,125 +598,7 @@ function fireWave(){
 }
 
 const TN=110;
-const trailPos=new Float32Array(TN*3),trailCol=new Float32Array(TN*3),trailAge=new Float32Array(TN).fill(1e9);
-const trailGeo=new THREE.BufferGeometry();
-trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
-trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3));
-const trail=new THREE.Points(trailGeo,new THREE.PointsMaterial({size:.24,map:glowTex,vertexColors:true,transparent:true,blending:ADD,depthTest:false,depthWrite:false}));
-trail.frustumCulled=false;scene.add(trail);
-function trailAdd(x,y){
-  trailPos.copyWithin(3,0,(TN-1)*3);trailAge.copyWithin(1,0,TN-1);
-  trailPos[0]=x;trailPos[1]=y;trailPos[2]=1;trailAge[0]=0;
-}
-
-/* ================= STATE ================= */
-let tx=0,ty=0,zoomTarget=1,explodeTarget=0,explodeCur=0;
-let rotXT=0,rotYT=0,rotZT=0,rollBoost=0;
-let speaking=false,thinking=false,micState='starting';
-let ignoreUntil=0,uiMsg='',uiMsgUntil=0;
-let baseS background: rgba(0,12,30,.9);
-  border: 1px solid var(--jh-border);
-  border-radius: 10px;
-  pointer-events: auto;
-}
-
-#jarvis-hud .hud-console input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: white;
-  padding: 10px;
-}
-
-#jarvis-hud .hud-console button {
-  width: 85px;
-  margin: 0;
-}
-
-#jarvis-hud-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 9989;
-}
-
-#jarvis-hud.hidden .hud-panel,
-#jarvis-hud.hidden .hud-console {
-  display: none;
-}
-
-@media(max-width: 700px) {
-  #jarvis-hud .hud-panel {
-    top: 65px;
-    width: 155px;
-    padding: 10px;
-  }
-
-  #jarvis-hud .hud-left { left: 6px; }
-  #jarvis-hud .hud-right { right: 6px; }
-
-  #jarvis-hud .hud-item {
-    font-size: 10px;
-    padding: 8px 2px;
-  }
-}
-
-  </style>
-  
-
-</head>
-<body>
-<video id="cam" autoplay muted playsinline></video>
-<div id="view"></div>
-<div class="cr tl"></div><div class="cr tr"></div><div class="cr bl"></div><div class="cr br"></div>
-<div class="hud">
- <div class="top">
-  <div><div id="brand">JARVIS</div><div id="time">--:--</div><div id="date">--</div></div>
-  <div class="info"><span id="bat">BAT --</span><span id="net">NET --</span><span id="wx">WX --</span><span id="ai">CORE --</span></div>
- </div>
- <div class="bottom">
-  <div id="heard"></div>
-  <div id="state">INITIALIZING</div>
-  <div id="theme">JARVIS BLUE</div>
-  <div id="tip"></div>
- </div>
-</div>
- 
-<!-- JARVIS ANIMATED FIERY GREEN CHALKBOARD -->
-<div id="jarvis-speech-panel" aria-live="polite">
-    <div id="wood-frame">
-        <div id="chalkboard-inner">
-            <div id="chalk-texture-layer"></div>
-            <canvas id="chalk-canvas"></canvas>
-            <div id="chalk-fire-rim"></div>
-            <div id="jarvis-speech-text"></div>
-        </div>
-    </div>
-    <div id="chalk-ledge">
-        <div id="ledge-chalk"></div>
-    </div>
-    <canvas id="board-fire-canvas"></canvas>
-</div>
-
-
-<div id="cursor"></div>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-<script type="module">
-import * as THREE from 'three';
-const API_BASE = window.JARVIS_API_BASE || 'https://YOUR-BACKEND-URL';
-const $=s=>document.querySelector(s);
-const TAU=Math.PI*2;
-const ADD=THREE.AdditiveBlending;
-const clamp=THREE.MathUtils.clamp;
-
-/* ================= THEMES ================= */
-const THEMES=[
-  {name:'JARVIS BLUE',main:0x19d3ff,light:0xe4fcff,dark:0x0077aa,css:'#4de1ff'},
+const trailPos=new Float32ss:'#4de1ff'},
   {name:'MARK 85 GOLD',main:0xffb703,light:0xfff6d6,dark:0xc25e00,css:'#ffc94d'},
   {name:'WAR MACHINE RED',main:0xff3b30,light:0xffe2df,dark:0x9a1008,css:'#ff6b60'},
   {name:'FRIDAY GREEN',main:0x2bff88,light:0xe1fff0,dark:0x00863f,css:'#5dffa6'},
@@ -1676,271 +1852,5 @@ addEventListener('pointerdown',()=>{
   if(!camActive)startHandLoop();
 },{passive:true});
 </script>
-
-<!-- =====================================
-     JARVIS FUTURISTIC HUD HTML
-===================================== -->
-
-<canvas id="jarvis-hud-canvas"></canvas>
-
-<div id="jarvis-hud">
-
-  <!-- LEFT NAVIGATION -->
-  <div class="hud-panel hud-left">
-    <div class="hud-title">J.A.R.V.I.S.</div>
-
-    <div class="hud-item">SYSTEM <span class="hud-value">ONLINE</span></div>
-    <div class="hud-item">AI CORE <span class="hud-value">ACTIVE</span></div>
-    <div class="hud-item">INTERFACE <span class="hud-value">3D</span></div>
-    <div class="hud-item">WEBGL <span class="hud-value" id="jh-webgl">CHECKING</span></div>
-
-    <button id="jh-toggle">HIDE HUD</button>
-    <button id="jh-fullscreen">FULLSCREEN</button>
-  </div>
-
-  <!-- RIGHT SYSTEM PANEL -->
-  <div class="hud-panel hud-right">
-    <div class="hud-title">SYSTEM MONITOR</div>
-
-    <div class="hud-item">TIME <span class="hud-value" id="jh-clock">--:--</span></div>
-    <div class="hud-item">DATE <span class="hud-value" id="jh-date">--</span></div>
-    <div class="hud-item">GRAPHICS <span class="hud-value" id="jh-graphics">--</span></div>
-    <div class="hud-item">DISPLAY <span class="hud-value" id="jh-resolution">--</span></div>
-    <div class="hud-item">MODE <span class="hud-value">NEURAL</span></div>
-  </div>
-
-  <!-- COMMAND CONSOLE -->
-  <div class="hud-console">
-    <input id="jh-command"
-      type="text"
-      placeholder="Enter a JARVIS command..." />
-    <button id="jh-send">SEND</button>
-  </div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
-</script>
-
-<script>
-  
-/* =========================================
-   JARVIS HOLOGRAPHIC WEBGL ENGINE
-   Separate scene - existing core untouched
-========================================= */
-
-(() => {
-  const canvas = document.getElementById("jarvis-hud-canvas");
-
-  if (!canvas || !window.THREE) {
-    console.warn("JARVIS HUD: Three.js not available.");
-    return;
-  }
-
-  if (!window.WebGLRenderingContext) {
-    console.warn("WebGL is not supported.");
-    return;
-  }
-
-  let renderer, scene, camera;
-  let animationId;
-  let rings = [];
-  let particles;
-
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true
-    });
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-
-    scene = new THREE.Scene();
-
-    camera = new THREE.PerspectiveCamera(
-      60,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      1000
-    );
-
-    camera.position.z = 8;
-
-    // HOLOGRAPHIC ENERGY RINGS
-    for (let i = 0; i < 4; i++) {
-      const geometry = new THREE.TorusGeometry(
-        1.4 + i * 0.35,
-        0.008,
-        8,
-        120
-      );
-
-      const material = new THREE.MeshBasicMaterial({
-        color: i % 2 ? 0x087cff : 0x00eaff,
-        transparent: true,
-        opacity: 0.42
-      });
-
-      const ring = new THREE.Mesh(geometry, material);
-
-      ring.rotation.x = Math.PI / 2 + i * 0.25;
-      ring.rotation.y = i * 0.4;
-
-      scene.add(ring);
-      rings.push(ring);
-    }
-
-    // FLOATING PARTICLES
-    const count = 500;
-    const positions = new Float32Array(count * 3);
-
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 12;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 5;
-    }
-
-    const particleGeometry = new THREE.BufferGeometry();
-    particleGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(positions, 3)
-    );
-
-    const particleMaterial = new THREE.PointsMaterial({
-      color: 0x00eaff,
-      size: 0.025,
-      transparent: true,
-      opacity: 0.65
-    });
-
-    particles = new THREE.Points(
-      particleGeometry,
-      particleMaterial
-    );
-
-    scene.add(particles);
-
-    function animate() {
-      animationId = requestAnimationFrame(animate);
-
-      rings.forEach((ring, i) => {
-        ring.rotation.z += 0.0015 * (i + 1);
-        ring.rotation.x += 0.0005;
-      });
-
-      particles.rotation.y += 0.0003;
-      particles.rotation.x += 0.0001;
-
-      renderer.render(scene, camera);
-    }
-
-    animate();
-
-    function resize() {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    }
-
-    window.addEventListener("resize", resize);
-
-    document.getElementById("jh-webgl").textContent = "ACTIVE";
-
-    // Release animation resources if the page is unloaded.
-    window.addEventListener("pagehide", () => {
-      cancelAnimationFrame(animationId);
-      renderer.dispose();
-      particleGeometry.dispose();
-      particleMaterial.dispose();
-      rings.forEach(r => {
-        r.geometry.dispose();
-        r.material.dispose();
-      });
-    }, { once: true });
-
-  } catch (error) {
-    console.error("JARVIS WebGL HUD error:", error);
-    document.getElementById("jh-webgl").textContent = "UNAVAILABLE";
-  }
-})();
-</script> 
-
-<script>
-  
-/* =========================================
-   JARVIS HUD CONTROLS
-========================================= */
-
-(() => {
-  const hud = document.getElementById("jarvis-hud");
-
-  if (!hud) return;
-
-  // LIVE CLOCK
-  function updateClock() {
-    const now = new Date();
-
-    document.getElementById("jh-clock").textContent =
-      now.toLocaleTimeString();
-
-    document.getElementById("jh-date").textContent =
-      now.toLocaleDateString();
-  }
-
-  updateClock();
-  setInterval(updateClock, 1000);
-
-  // DISPLAY INFORMATION
-  document.getElementById("jh-resolution").textContent =
-    `${screen.width} × ${screen.height}`;
-
-  document.getElementById("jh-graphics").textContent =
-    window.devicePixelRatio + "x DPI";
-
-  // HIDE / SHOW HUD
-  document.getElementById("jh-toggle").addEventListener("click", () => {
-    hud.classList.toggle("hidden");
-
-    document.getElementById("jh-toggle").textContent =
-      hud.classList.contains("hidden") ? "SHOW HUD" : "HIDE HUD";
-  });
-
-  // FULLSCREEN
-  document.getElementById("jh-fullscreen").addEventListener("click", () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.();
-    } else {
-      document.exitFullscreen?.();
-    }
-  });
-
-  // COMMAND INPUT
-  function sendCommand() {
-    const input = document.getElementById("jh-command");
-    const command = input.value.trim();
-
-    if (!command) return;
-
-    // Sends an event for connection to your existing AI handler.
-    // It does not replace or bypass your current backend.
-    window.dispatchEvent(new CustomEvent("jarvis:command", {
-      detail: { command }
-    }));
-
-    input.value = "";
-    console.log("JARVIS HUD command:", command);
-  }
-
-  document.getElementById("jh-send")
-    .addEventListener("click", sendCommand);
-
-  document.getElementById("jh-command")
-    .addEventListener("keydown", event => {
-      if (event.key === "Enter") sendCommand();
-    });
-
-})();
-</script> 
 </body>
 </html>
